@@ -1,4 +1,5 @@
-import 'package:genui_codelab/hello_a2ui/hello_a2ui.dart';
+import 'package:genui_codelab/a2ui_generator_canvass/a2ui_generator_canvass.dart';
+import 'package:genui_codelab/a2ui_generator_canvass/gemini_generate.dart';
 import 'package:genui_codelab/l10n/l10n.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -16,7 +17,7 @@ class App extends StatelessWidget {
       ),
       localizationsDelegates: AppLocalizations.localizationsDelegates,
       supportedLocales: AppLocalizations.supportedLocales,
-      home: const HelloA2ui(),
+      home: const A2UIGeneratorCanvass(generate: geminiGenerate),
     );
   }
 }

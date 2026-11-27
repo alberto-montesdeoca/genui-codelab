@@ -9,6 +9,14 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "103.0.0"
+  a2ui_agent:
+    dependency: "direct main"
+    description:
+      name: a2ui_agent
+      sha256: "55ffc5cbec1ce75771a1a6b09db167c70a10dda4059e45b76cbefdfb56178988"
+      url: "https://pub.dev"
+    source: hosted
+    version: "0.5.0"
   a2ui_core:
     dependency: "direct main"
     description:
@@ -33,6 +41,14 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "13.3.0"
+  antlr4:
+    dependency: transitive
+    description:
+      name: antlr4
+      sha256: "752b4a6e4ad97953652a2b2bbf5377f46c94b579d3372b50080c7e5858234a05"
+      url: "https://pub.dev"
+    source: hosted
+    version: "4.13.2"
   archive:
     dependency: transitive
     description:
@@ -293,6 +309,14 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "2.2.0"
+  googleai_dart:
+    dependency: "direct main"
+    description:
+      name: googleai_dart
+      sha256: "0f706604df04bb316c9cd68f06acef33d3e2be4e17a9fe53f6458415e2e9d1de"
+      url: "https://pub.dev"
+    source: hosted
+    version: "13.1.0"
   html:
     dependency: transitive
     description:
