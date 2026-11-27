@@ -1,4 +1,4 @@
-import 'package:genui_codelab/counter/counter.dart';
+import 'package:genui_codelab/hello_a2ui/hello_a2ui.dart';
 import 'package:genui_codelab/l10n/l10n.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -16,7 +16,7 @@ class App extends StatelessWidget {
       ),
       localizationsDelegates: AppLocalizations.localizationsDelegates,
       supportedLocales: AppLocalizations.supportedLocales,
-      home: const CounterPage(),
+      home: const HelloA2ui(),
     );
   }
 }
