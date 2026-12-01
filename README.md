@@ -12,7 +12,16 @@ A Very Good Project created by Very Good CLI.
 
 ## Getting Started 🚀
 
-The Flutter app lives in `apps/genui_flutter`. Paths such as `lib/` and `ios/` in the sections below are relative to that folder.
+The repository is a pub workspace:
+
+- `apps/genui_flutter`: the Flutter app. Paths such as `lib/` and `ios/` in the sections below are relative to that folder.
+- `api`: the Dart Frog backend that calls Gemini and streams the answers. See [api/README.md](api/README.md).
+- `packages/genui_api`: the events and HTTP client shared by the app and the backend.
+- `packages/travel_catalog_api`: the travel catalog schemas shared by both.
+
+The generator demos need the backend: start it first, as [api/README.md](api/README.md) explains.
+
+The app reaches it at `API_BASE_URL`, `http://localhost:8080` by default in development (`http://10.0.2.2:8080` on the Android emulator). Set it with `--dart-define=API_BASE_URL=<url>` or in `apps/genui_flutter/.env`. Staging and production require it, and it must be https.
 
 This project contains 3 flavors:
 

@@ -5,15 +5,16 @@ app. The Gemini API key lives here, not in the app.
 
 ## Run it
 
-Dart Frog does not read `.env` files, so export the key in your shell:
+Put the key in `api/.env`, which git ignores:
 
 ```sh
-export GEMINI_API_KEY=<your key>
 cd api
+cp .env.example .env # then set GEMINI_API_KEY
 dart_frog dev
 ```
 
-The server does not start without `GEMINI_API_KEY`.
+The server reads `.env` from the folder it starts in. An exported variable
+wins over the file. It does not start without `GEMINI_API_KEY`.
 
 ## Agents
 

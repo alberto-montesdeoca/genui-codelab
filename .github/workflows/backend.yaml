@@ -1,0 +1,50 @@
+name: backend
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - "api/**"
+      - "packages/**"
+      - "pubspec.yaml"
+      - "pubspec.lock"
+      - ".github/workflows/backend.yaml"
+  pull_request:
+    branches:
+      - main
+    paths:
+      - "api/**"
+      - "packages/**"
+      - "pubspec.yaml"
+      - "pubspec.lock"
+      - ".github/workflows/backend.yaml"
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - package: api
+            directories: "lib test routes main.dart"
+            coverage_excludes: "lib/src/gemini_client.dart"
+          - package: packages/genui_api
+          - package: packages/travel_catalog_api
+    # The workspace includes the Flutter app, so even the Dart packages need
+    # Flutter to resolve their dependencies.
+    uses: VeryGoodOpenSource/very_good_workflows/.github/workflows/flutter_package.yml@v1
+    with:
+      flutter_version: "3.47.x"
+      run_bloc_lint: false
+      working_directory: ${{ matrix.package }}
+      format_directories: ${{ matrix.directories || 'lib test' }}
+      analyze_directories: ${{ matrix.directories || 'lib test' }}
+      coverage_excludes: ${{ matrix.coverage_excludes || '' }}
