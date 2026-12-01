@@ -1,0 +1,16 @@
+name: travel_catalog_api
+description: The travel booking A2UI catalog without widgets, shared by the app and the backend.
+version: 0.1.0
+publish_to: none
+resolution: workspace
+
+environment:
+  sdk: ^3.13.0
+
+dependencies:
+  a2ui_core: ^0.9.0
+  json_schema_builder: ^0.1.7
+
+dev_dependencies:
+  test: ^1.25.0
+  very_good_analysis: ^11.0.0
