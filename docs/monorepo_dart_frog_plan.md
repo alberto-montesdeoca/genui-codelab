@@ -40,7 +40,7 @@ genui_codelab/
 4. **In-memory sessions.** Enough for a codelab; does not work with multiple instances.
 5. **Actions use the A2UI types.** The client sends `ActionMessage(...).toJson()` (from `a2ui_core`), with no custom DTO. The server handles it with `RendererToAgentMessageProcessor` (from `a2ui_agent`). If `onAction` returns `false`, the action goes to the model's turn in the same text format used today. The same path also prepares support for `callAgentFunction`.
 6. **The server owns the catalogs.** It registers `BasicCatalog.v1_0()` and the catalog from `travel_catalog_api`. Client and server share that package, so the travel catalog id (`travel-booking/v1`) cannot differ between them. Catalogs are matched by id only, and a mismatch makes the matching fail.
-7. **API key:** read once from `GEMINI_API_KEY` at startup, in Dart Frog's custom `main.dart`. If it is missing, the server does not start. Dart Frog does not read `.env` on its own, so the README explains how to export it.
+7. **API key:** read once from `GEMINI_API_KEY` at startup, in Dart Frog's custom `main.dart`. If it is missing, the server does not start. Dart Frog does not read `.env` on its own, so `main.dart` loads `api/.env` with the `dotenv` package; an exported variable wins over the file.
 
 ### Dart Frog routes
 

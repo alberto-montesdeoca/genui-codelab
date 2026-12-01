@@ -1,15 +1,22 @@
 import 'package:api/api.dart';
+import 'package:dotenv/dotenv.dart';
 import 'package:test/test.dart';
 
 void main() {
+  DotEnv environment(Map<String, String> values) =>
+      DotEnv(quiet: true)..addAll(values);
+
   group('requireGeminiApiKey', () {
     test('returns the key', () {
-      expect(requireGeminiApiKey({'GEMINI_API_KEY': 'abc'}), equals('abc'));
+      expect(
+        requireGeminiApiKey(environment({'GEMINI_API_KEY': 'abc'})),
+        equals('abc'),
+      );
     });
 
     test('stops the server when the key is missing', () {
       expect(
-        () => requireGeminiApiKey({}),
+        () => requireGeminiApiKey(environment({})),
         throwsA(
           isA<StateError>().having(
             (e) => e.message,
@@ -22,7 +29,7 @@ void main() {
 
     test('stops the server when the key is empty', () {
       expect(
-        () => requireGeminiApiKey({'GEMINI_API_KEY': ''}),
+        () => requireGeminiApiKey(environment({'GEMINI_API_KEY': ''})),
         throwsStateError,
       );
     });
