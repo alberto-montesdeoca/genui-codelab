@@ -13,9 +13,8 @@ cp .env.example .env # then set GEMINI_API_KEY
 dart_frog dev
 ```
 
-The server reads `.env` from the folder it starts in. A variable that is
-already exported wins over the file, which is how to set the key where there
-is no file. The server does not start without `GEMINI_API_KEY`.
+The server reads `.env` from the folder it starts in. An exported variable
+wins over the file. It does not start without `GEMINI_API_KEY`.
 
 ## Agents
 

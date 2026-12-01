@@ -12,6 +12,7 @@ on:
       - "api/**"
       - "packages/**"
       - "pubspec.yaml"
+      - "pubspec.lock"
       - ".github/workflows/backend.yaml"
   pull_request:
     branches:
@@ -20,7 +21,11 @@ on:
       - "api/**"
       - "packages/**"
       - "pubspec.yaml"
+      - "pubspec.lock"
       - ".github/workflows/backend.yaml"
+
+permissions:
+  contents: read
 
 jobs:
   build:

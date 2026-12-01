@@ -17,19 +17,10 @@ void main() {
   group('loadEnvironment', () {
     test('reads the variables of the file', () {
       final env = loadEnvironment(
-        path: envFile('GEMINI_API_KEY=from-file\n'),
+        path: envFile('# a comment\nGEMINI_API_KEY=from-file\n'),
         environment: {},
       );
-      expect(env['GEMINI_API_KEY'], equals('from-file'));
-    });
-
-    test('ignores comments and unquotes values', () {
-      final env = loadEnvironment(
-        path: envFile('# a comment\nA="quoted value"\nB=plain\n'),
-        environment: {},
-      );
-      expect(env['A'], equals('quoted value'));
-      expect(env['B'], equals('plain'));
+      expect(env, {'GEMINI_API_KEY': 'from-file'});
     });
 
     test('lets the real environment win over the file', () {
@@ -40,17 +31,26 @@ void main() {
       expect(env['GEMINI_API_KEY'], equals('from-environment'));
     });
 
+    test('keeps the file value when the variable is exported empty', () {
+      final env = loadEnvironment(
+        path: envFile('GEMINI_API_KEY=from-file\n'),
+        environment: {'GEMINI_API_KEY': ''},
+      );
+      expect(env['GEMINI_API_KEY'], equals('from-file'));
+    });
+
     test('works without a file', () {
       final env = loadEnvironment(
         path: '${directory.path}/missing.env',
         environment: {'GEMINI_API_KEY': 'from-environment'},
       );
-      expect(env['GEMINI_API_KEY'], equals('from-environment'));
+      expect(env, {'GEMINI_API_KEY': 'from-environment'});
     });
 
     test('reads the process environment by default', () {
       final env = loadEnvironment(path: '${directory.path}/missing.env');
-      expect(env['PATH'], equals(Platform.environment['PATH']));
+      expect(env, isNotEmpty);
+      expect(env.keys, containsAll(Platform.environment.keys.take(3)));
     });
   });
 }

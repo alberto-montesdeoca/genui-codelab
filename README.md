@@ -19,15 +19,9 @@ The repository is a pub workspace:
 - `packages/genui_api`: the events and HTTP client shared by the app and the backend.
 - `packages/travel_catalog_api`: the travel catalog schemas shared by both.
 
-The generator demos need the backend. Start it first, from `api`, with your key in `api/.env`:
+The generator demos need the backend: start it first, as [api/README.md](api/README.md) explains.
 
-```sh
-cd api
-cp .env.example .env # then set GEMINI_API_KEY
-dart_frog dev
-```
-
-The app finds it at `API_BASE_URL`, which defaults to `http://localhost:8080` in development. Set it with `--dart-define=API_BASE_URL=<url>` or in `apps/genui_flutter/.env` (see `.env.example`); on the Android emulator use `http://10.0.2.2:8080`. Staging and production require it, and it must be https.
+The app reaches it at `API_BASE_URL`, `http://localhost:8080` by default in development (`http://10.0.2.2:8080` on the Android emulator). Set it with `--dart-define=API_BASE_URL=<url>` or in `apps/genui_flutter/.env`. Staging and production require it, and it must be https.
 
 This project contains 3 flavors:
 
