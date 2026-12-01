@@ -90,7 +90,7 @@ coverage/
 packages/**/pubspec.lock
 
 # Web related
-lib/generated_plugin_registrant.dart
+**/lib/generated_plugin_registrant.dart
 
 # Symbolication related
 app.*.symbols
@@ -112,6 +112,6 @@ app.*.map.json
 !.idea/runConfigurations/
 
 # Generated l10n files
-lib/l10n/gen/
+**/lib/l10n/gen/
 # Secrets
 .env

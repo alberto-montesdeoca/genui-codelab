@@ -22,6 +22,7 @@ jobs:
       flutter_version: "3.47.x"
       run_bloc_lint: true
       min_coverage: 10
+      working_directory: apps/genui_codelab
 
   spell-check:
     uses: VeryGoodOpenSource/very_good_workflows/.github/workflows/spell_check.yml@v1

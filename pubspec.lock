@@ -10,7 +10,7 @@ packages:
     source: hosted
     version: "103.0.0"
   a2ui_agent:
-    dependency: "direct main"
+    dependency: transitive
     description:
       name: a2ui_agent
       sha256: "55ffc5cbec1ce75771a1a6b09db167c70a10dda4059e45b76cbefdfb56178988"
@@ -18,7 +18,7 @@ packages:
     source: hosted
     version: "0.5.0"
   a2ui_core:
-    dependency: "direct main"
+    dependency: transitive
     description:
       name: a2ui_core
       sha256: "5eb67023359fd8f2662ee2cf44778018223e43991d107e1b5c131245e42f1e92"
@@ -26,7 +26,7 @@ packages:
     source: hosted
     version: "0.9.0"
   a2ui_flutter:
-    dependency: "direct main"
+    dependency: transitive
     description:
       name: a2ui_flutter
       sha256: "3936ca1acd56e7a05f72eb647b95969acc750b8e45229a8c22785fda7ca87fc7"
@@ -74,7 +74,7 @@ packages:
     source: hosted
     version: "2.13.1"
   bloc:
-    dependency: "direct main"
+    dependency: transitive
     description:
       name: bloc
       sha256: c3e0f19010c7a337d789b17993863563e6847f17871bcd0b96232cded59d675c
@@ -82,7 +82,7 @@ packages:
     source: hosted
     version: "9.2.2"
   bloc_lint:
-    dependency: "direct dev"
+    dependency: transitive
     description:
       name: bloc_lint
       sha256: "59f63985a04031530f7575404fb48d2290889762de3f97eed52c0cd6e4f737b0"
@@ -90,7 +90,7 @@ packages:
     source: hosted
     version: "0.4.4"
   bloc_test:
-    dependency: "direct dev"
+    dependency: transitive
     description:
       name: bloc_test
       sha256: cacfed95aff230d32d98e71bda4f1258c325d613c13ef9f34b6531948c73da54
@@ -98,7 +98,7 @@ packages:
     source: hosted
     version: "10.0.1"
   bloc_tools:
-    dependency: "direct dev"
+    dependency: transitive
     description:
       name: bloc_tools
       sha256: "7de8a2053680b7e74bc6dec833fc8c328acc1b10c66e92dca03cc9705c60c66e"
@@ -141,10 +141,10 @@ packages:
     dependency: transitive
     description:
       name: cli_util
-      sha256: da2a2b22f919995eb427edab07725e2be0b1281ef26770f6ce3a213355565262
+      sha256: d074d976edc0137e8730a064b22c8e5ea25c7ef7dde32bd94ab736934fb815f5
       url: "https://pub.dev"
     source: hosted
-    version: "0.6.1"
+    version: "0.6.2"
   clock:
     dependency: transitive
     description:
@@ -162,7 +162,7 @@ packages:
     source: hosted
     version: "1.19.1"
   confetti:
-    dependency: "direct main"
+    dependency: transitive
     description:
       name: confetti
       sha256: "79376a99648efbc3f23582f5784ced0fe239922bd1a0fb41f582051eba750751"
@@ -274,12 +274,12 @@ packages:
     source: hosted
     version: "7.0.1"
   flutter:
-    dependency: "direct main"
+    dependency: transitive
     description: flutter
     source: sdk
     version: "0.0.0"
   flutter_bloc:
-    dependency: "direct main"
+    dependency: transitive
     description:
       name: flutter_bloc
       sha256: "340acf8bb63ac20b452b7f90c228d6136d112d1d0ede934055d24b90fc2a8511"
@@ -287,12 +287,12 @@ packages:
     source: hosted
     version: "9.1.2"
   flutter_localizations:
-    dependency: "direct main"
+    dependency: transitive
     description: flutter
     source: sdk
     version: "0.0.0"
   flutter_test:
-    dependency: "direct dev"
+    dependency: transitive
     description: flutter
     source: sdk
     version: "0.0.0"
@@ -318,7 +318,7 @@ packages:
     source: hosted
     version: "2.2.0"
   googleai_dart:
-    dependency: "direct main"
+    dependency: transitive
     description:
       name: googleai_dart
       sha256: "0f706604df04bb316c9cd68f06acef33d3e2be4e17a9fe53f6458415e2e9d1de"
@@ -358,7 +358,7 @@ packages:
     source: hosted
     version: "4.1.2"
   intl:
-    dependency: "direct main"
+    dependency: transitive
     description:
       name: intl
       sha256: "1ca20c894b1717686a2319b8548763d812bc0aabdac580420a44c5178c57a867"
@@ -390,7 +390,7 @@ packages:
     source: hosted
     version: "3.0.3"
   json_schema_builder:
-    dependency: "direct main"
+    dependency: transitive
     description:
       name: json_schema_builder
       sha256: "657db3229ba10305c48e8686e8b3aca16e12e639c3a7b96687a6eeb7836b6e1b"
@@ -470,13 +470,13 @@ packages:
     source: hosted
     version: "0.13.0"
   material_ui:
-    dependency: "direct main"
+    dependency: transitive
     description:
       name: material_ui
-      sha256: a6b19012df437a356cbc01f8ea22a105e07194c47c9a6009da0032a0ce35c4ab
+      sha256: "222670e8b0340f8dd873b21e7a5fcc7fd1872402faa3b21848cd6d96366a3c88"
       url: "https://pub.dev"
     source: hosted
-    version: "1.11.1"
+    version: "1.12.0"
   meta:
     dependency: transitive
     description:
@@ -494,7 +494,7 @@ packages:
     source: hosted
     version: "2.1.0"
   mocktail:
-    dependency: "direct dev"
+    dependency: transitive
     description:
       name: mocktail
       sha256: "5e1bf53cc7baa8062a33b84424deb61513858ea05c601b8509e683815b5914aa"
@@ -771,7 +771,7 @@ packages:
     source: hosted
     version: "2.4.4"
   very_good_analysis:
-    dependency: "direct dev"
+    dependency: transitive
     description:
       name: very_good_analysis
       sha256: "0bd5eb8d6be76aa0d71e70cbdae6cac8f784f761170568e3c2214a6948c7f6d3"

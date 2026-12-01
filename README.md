@@ -18,9 +18,11 @@ This project contains 3 flavors:
 - staging
 - production
 
-To run the desired flavor either use the launch configuration in VSCode/Android Studio or use the following commands:
+To run the desired flavor either use the launch configuration in VSCode/Android Studio or use the following commands from `apps/genui_codelab`:
 
 ```sh
+$ cd apps/genui_codelab
+
 # Development
 $ flutter run --flavor development --target lib/main_development.dart
 
@@ -37,7 +39,7 @@ _\*Genui Codelab works on iOS, Android, Web, and Windows._
 
 ## Running Tests 🧪
 
-To run all unit and widget tests use the following command:
+To run all unit and widget tests use the following command from `apps/genui_codelab`:
 
 ```sh
 $ very_good test --coverage --test-randomize-ordering-seed random

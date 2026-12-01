@@ -10,16 +10,19 @@ on:
       - main
     paths:
       - "pubspec.yaml"
+      - "apps/**/pubspec.yaml"
       - ".github/workflows/license_check.yaml"
   push:
     branches:
       - main
     paths:
       - "pubspec.yaml"
+      - "apps/**/pubspec.yaml"
       - ".github/workflows/license_check.yaml"
 
 jobs:
   license_check:
     uses: VeryGoodOpenSource/very_good_workflows/.github/workflows/license_check.yml@v1
     with:
+      working_directory: apps/genui_codelab
       allowed: "MIT,BSD-3-Clause,BSD-2-Clause,Apache-2.0"
