@@ -12,6 +12,7 @@ on:
       - "pubspec.yaml"
       - "apps/**/pubspec.yaml"
       - "packages/**/pubspec.yaml"
+      - "api/pubspec.yaml"
       - ".github/workflows/license_check.yaml"
   push:
     branches:
@@ -20,6 +21,7 @@ on:
       - "pubspec.yaml"
       - "apps/**/pubspec.yaml"
       - "packages/**/pubspec.yaml"
+      - "api/pubspec.yaml"
       - ".github/workflows/license_check.yaml"
 
 jobs:
