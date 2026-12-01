@@ -1,0 +1,22 @@
+name: api
+description: Dart Frog backend that runs the A2UI agents and streams their answers.
+version: 0.1.0
+publish_to: none
+resolution: workspace
+
+environment:
+  sdk: ^3.13.0
+
+dependencies:
+  a2ui_agent: ^0.5.0
+  a2ui_core: ^0.9.0
+  dart_frog: ^1.2.0
+  genui_api:
+  googleai_dart: ^13.1.0
+  travel_catalog_api: ^0.1.0
+
+dev_dependencies:
+  dart_frog_lint: ^0.1.0
+  mocktail: ^1.0.5
+  test: ^1.25.0
+  very_good_analysis: ^11.0.0
