@@ -6,4 +6,4 @@ environment:
   sdk: ^3.13.0
 
 workspace:
-  - apps/genui_codelab
+  - apps/genui_flutter

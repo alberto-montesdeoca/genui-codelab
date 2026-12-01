@@ -8,8 +8,8 @@
       "name": "Launch development",
       "request": "launch",
       "type": "dart",
-      "cwd": "apps/genui_codelab",
-      "program": "lib/main_development.dart",
+      "cwd": "apps/genui_flutter",
+      "program": "${workspaceFolder}/apps/genui_flutter/lib/main_development.dart",
       "args": [
         "--flavor",
         "development",
@@ -22,8 +22,8 @@
       "name": "Launch staging",
       "request": "launch",
       "type": "dart",
-      "cwd": "apps/genui_codelab",
-      "program": "lib/main_staging.dart",
+      "cwd": "apps/genui_flutter",
+      "program": "${workspaceFolder}/apps/genui_flutter/lib/main_staging.dart",
       "args": [
         "--flavor",
         "staging",
@@ -36,8 +36,8 @@
       "name": "Launch production",
       "request": "launch",
       "type": "dart",
-      "cwd": "apps/genui_codelab",
-      "program": "lib/main_production.dart",
+      "cwd": "apps/genui_flutter",
+      "program": "${workspaceFolder}/apps/genui_flutter/lib/main_production.dart",
       "args": [
         "--flavor",
         "production",
