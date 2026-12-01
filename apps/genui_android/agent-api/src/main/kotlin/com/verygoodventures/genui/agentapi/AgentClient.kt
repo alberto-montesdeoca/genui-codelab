@@ -31,10 +31,16 @@ class AgentClient(baseUrl: String, private val http: HttpClient = createHttpClie
     // Keeps the path of the base url, for a server behind a prefix like `/api`.
     private val baseUrl = baseUrl.trimEnd('/')
 
-    suspend fun createSession(agentId: String): String {
+    /** [protocol] is the A2UI version the session speaks, `"0.9"` or `"1.0"`; without it the server uses `"1.0"`. */
+    suspend fun createSession(agentId: String, protocol: String? = null): String {
         val response = http.post("$baseUrl/v1/sessions") {
             contentType(ContentType.Application.Json)
-            setBody(buildJsonObject { put("agentId", agentId) }.toString())
+            setBody(
+                buildJsonObject {
+                    put("agentId", agentId)
+                    protocol?.let { put("protocol", it) }
+                }.toString()
+            )
         }
         val text = response.bodyAsText()
         if (response.status != HttpStatusCode.Created) {

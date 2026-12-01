@@ -75,6 +75,34 @@ class AgentSessionTest {
     }
 
     @Test
+    fun `asks for its protocol on every session it creates`() = runTest {
+        val createBodies = Collections.synchronizedList(mutableListOf<String>())
+        mock.answer { request ->
+            val path = request.url.encodedPath
+            when {
+                path == "/v1/sessions" -> {
+                    createBodies += request.body?.utf8().orEmpty()
+                    response(201, """{"sessionId":"s${createBodies.size}"}""")
+                }
+
+                // The first session is forgotten, so the retry creates another.
+                path.contains("/s1/") -> response(404)
+
+                else -> response(200, ndjson(AgentEvent.Done))
+            }
+        }
+        val v09 = AgentSession(mock.client(), TRAVEL_AGENT_ID, protocol = "0.9")
+
+        v09.send("hi").toList()
+
+        val expected = buildJsonObject {
+            put("agentId", "travel")
+            put("protocol", "0.9")
+        }.toString()
+        assertEquals(listOf(expected, expected), createBodies)
+    }
+
+    @Test
     fun `sends actions to the same session`() = runTest {
         session.send("one").toList()
         session.sendAction(buildJsonObject { put("version", "1.0") }).toList()

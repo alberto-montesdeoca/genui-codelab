@@ -31,6 +31,21 @@ class AgentClientTest {
     }
 
     @Test
+    fun `asks for a protocol only when it is given`() = runTest {
+        mock.answerAlways(response(201, """{"sessionId":"abc"}"""))
+
+        mock.client().createSession("chat", protocol = "0.9")
+
+        assertEquals(
+            buildJsonObject {
+                put("agentId", "chat")
+                put("protocol", "0.9")
+            },
+            mock.server.takeRequest().json()
+        )
+    }
+
+    @Test
     fun `reports the server error when it cannot create a session`() = runTest {
         mock.answerAlways(response(400, """{"error":"Unknown agent"}"""))
 

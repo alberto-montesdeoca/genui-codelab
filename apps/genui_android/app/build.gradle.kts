@@ -65,6 +65,7 @@ dependencies {
     implementation(libs.androidx.a2ui.engine)
     implementation(libs.androidx.a2ui.model)
     implementation(libs.androidx.activity.compose)
+    implementation(libs.androidx.browser)
     implementation(libs.androidx.compose.material3)
     implementation(libs.androidx.compose.material3.a2ui)
     implementation(libs.androidx.compose.ui)
@@ -74,7 +75,10 @@ dependencies {
     implementation(libs.androidx.lifecycle.viewmodel.navigation3)
     implementation(libs.androidx.navigation3.runtime)
     implementation(libs.androidx.navigation3.ui)
+    implementation(libs.coil.compose)
+    implementation(libs.coil.network.okhttp)
     implementation(libs.dagger.hilt.android)
+    implementation(libs.kotlinx.coroutines.core)
     ksp(libs.dagger.hilt.compiler)
 
     debugImplementation(libs.androidx.compose.ui.test.manifest)
@@ -82,5 +86,6 @@ dependencies {
     testImplementation(libs.androidx.compose.ui.test.junit4)
     testImplementation(libs.junit)
     testImplementation(libs.kotlinx.coroutines.test)
+    testImplementation(libs.ktor.client.mock)
     testImplementation(libs.robolectric)
 }

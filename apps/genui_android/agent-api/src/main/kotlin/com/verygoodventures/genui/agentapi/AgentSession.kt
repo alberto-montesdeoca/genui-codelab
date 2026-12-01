@@ -12,8 +12,9 @@ import kotlinx.serialization.json.JsonObject
 
 /**
  * A conversation with one agent. It starts with the first message, and starts again if the server forgot it.
+ * [protocol] is asked for on every session it creates; see [AgentClient.createSession].
  */
-class AgentSession(private val client: AgentClient, private val agentId: String) {
+class AgentSession(private val client: AgentClient, private val agentId: String, private val protocol: String? = null) {
     private val creation = Mutex()
 
     @Volatile
@@ -48,7 +49,7 @@ class AgentSession(private val client: AgentClient, private val agentId: String)
     }
 
     private suspend fun ensure(): String = creation.withLock {
-        sessionId ?: client.createSession(agentId).also { sessionId = it }
+        sessionId ?: client.createSession(agentId, protocol).also { sessionId = it }
     }
 
     private fun withSession(call: (String) -> Flow<AgentEvent>): Flow<AgentEvent> = flow { emitAll(call(ensure())) }
