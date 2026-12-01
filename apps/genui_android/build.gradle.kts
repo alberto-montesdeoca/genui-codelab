@@ -38,7 +38,7 @@ class CoverageRule(val includes: List<String>, val minimum: Double)
 
 val coverageRules: Map<String, List<CoverageRule>> = mapOf(
     ":agent-api" to listOf(CoverageRule(listOf("*"), 1.0)),
-    ":travel-catalog" to listOf(CoverageRule(listOf("*"), 0.0)),
+    ":travel-catalog" to listOf(CoverageRule(listOf("*"), 0.8)),
     ":app" to listOf(CoverageRule(listOf("*"), 0.0))
 )
 
@@ -148,6 +148,8 @@ subprojects {
             allow("ISC")
             // slf4j-api (a Ktor dependency) names its MIT licence by URL only.
             allowUrl("https://opensource.org/license/mit")
+            // Konfetti (ISC) names its licence by URL only.
+            allowUrl("https://github.com/DanielMartinus/Konfetti/blob/main/LICENSE")
         }
     }
 
@@ -159,6 +161,11 @@ subprojects {
     }
 
     tasks.withType<Test>().configureEach {
+        // Robolectric loads classes through its own class loader; without this their coverage is lost.
+        extensions.findByType<JacocoTaskExtension>()?.apply {
+            isIncludeNoLocationClasses = true
+            excludes = listOf("jdk.internal.*")
+        }
         testLogging {
             events("failed")
             exceptionFormat = org.gradle.api.tasks.testing.logging.TestExceptionFormat.FULL

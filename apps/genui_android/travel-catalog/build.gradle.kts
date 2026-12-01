@@ -14,8 +14,17 @@ dependencies {
     api(libs.androidx.a2ui.compose.runtime)
     api(libs.androidx.a2ui.compose.ui)
     api(libs.androidx.a2ui.model)
-    implementation(libs.androidx.compose.ui)
+    implementation(libs.androidx.compose.material.icons.core)
     implementation(libs.androidx.compose.material3)
+    implementation(libs.androidx.compose.material3.a2ui)
+    implementation(libs.androidx.compose.ui)
+    implementation(libs.konfetti.compose)
 
+    debugImplementation(libs.androidx.compose.ui.test.manifest)
+
+    testImplementation(libs.androidx.compose.ui.test.junit4)
     testImplementation(libs.junit)
+    testImplementation(libs.kotlinx.coroutines.core)
+    testImplementation(libs.kotlinx.serialization.json)
+    testImplementation(libs.robolectric)
 }
