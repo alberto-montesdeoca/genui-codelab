@@ -10,3 +10,6 @@ environment:
 dev_dependencies:
   test: ^1.25.0
   very_good_analysis: ^11.0.0
+dependencies:
+  fetch_client: ^1.2.1
+  http: ^1.6.0

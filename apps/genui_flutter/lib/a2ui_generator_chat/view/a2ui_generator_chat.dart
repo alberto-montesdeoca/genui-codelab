@@ -1,38 +1,30 @@
-import 'dart:convert';
+import 'dart:async';
 
-import 'package:a2ui_agent/a2ui_agent.dart';
 import 'package:a2ui_core/a2ui_core.dart';
 import 'package:a2ui_flutter/a2ui_flutter.dart';
 import 'package:a2ui_flutter/basic_catalog.dart';
 // The A2UI basic catalog widgets need Flutter's own Material ancestor.
 import 'package:flutter/material.dart' as flutter show Material;
-import 'package:genui_codelab/gemini/gemini_generate.dart';
+import 'package:genui_api/genui_api.dart';
 import 'package:material_ui/material_ui.dart';
-
-/// Streams the model's answer to the conversation [history], in chunks,
-/// given the [systemPrompt] that teaches it A2UI.
-typedef GenerateChat = Stream<String> Function({
-  required String systemPrompt,
-  required List<ChatMessage> history,
-});
 
 class A2UIGeneratorChat extends StatefulWidget {
   const new({
-    required this.generate,
+    required this.client,
+    this.agentId = chatAgentId,
     this.catalog,
-    this.role,
     this.title,
     this.hint = 'Ask for a UI',
     super.key,
   });
 
-  final GenerateChat generate;
+  final AgentClient client;
 
-  /// What the model can draw. The basic catalog when null.
+  /// The server agent to talk to. It must draw with [catalog].
+  final String agentId;
+
+  /// What the agent can draw. The basic catalog when null.
   final CatalogImplementation? catalog;
-
-  /// What the model is told it is. A generic UI assistant when null.
-  final String? role;
 
   /// Shown in an app bar when given.
   final String? title;
@@ -42,8 +34,8 @@ class A2UIGeneratorChat extends StatefulWidget {
   State<A2UIGeneratorChat> createState() => _A2UIGeneratorChatState();
 }
 
-/// One exchange: the user's prompt and the model's answer, which is a
-/// sequence of text and surfaces in the order the model wrote them.
+/// One exchange: the user's prompt and the agent's answer, which is a
+/// sequence of text and surfaces in the order it wrote them.
 ///
 /// Chat mode: every answer shows new UI, so each turn has its own renderer
 /// and a surface id never clashes with one from an earlier turn.
@@ -56,24 +48,21 @@ class _Turn {
   final String prompt;
   final CatalogImplementation catalog;
 
-  /// A message the app sent on the user's behalf (an action): the model
-  /// gets it, but it is not shown as a bubble.
+  /// An action the app sent on the user's behalf: not shown as a bubble.
   final bool hidden;
   MessageProcessor<ComponentImplementation> processor;
   final List<Object> parts = []; // String | SurfaceModel
-  final StringBuffer raw = StringBuffer();
   String? error;
 
-  /// How many times the request has been repeated after a failure.
+  /// How many times the server retried the answer.
   int retries = 0;
 
-  /// Forgets the answer so far, to ask again. The surfaces already created
-  /// go with the old renderer, so the new answer can reuse their ids.
+  /// Forgets the answer so far. The surfaces already created go with the old
+  /// renderer, so the new answer can reuse their ids.
   void reset() {
     processor.dispose();
     processor = MessageProcessor<ComponentImplementation>(catalogs: [catalog]);
     parts.clear();
-    raw.clear();
   }
 }
 
@@ -82,45 +71,15 @@ class _A2UIGeneratorChatState extends State<A2UIGeneratorChat> {
   final scrollController = ScrollController();
   final turns = <_Turn>[];
   late final CatalogImplementation catalog;
-  late final A2uiGenerator generator;
-  late final A2uiRequestProcessor requestProcessor;
-  late final String systemPrompt;
+  late final AgentSession session;
   bool generating = false;
 
   @override
   void initState() {
     super.initState();
     catalog = widget.catalog ?? basicCatalog();
-    generator = A2uiGenerator(
-      catalogs: [CatalogConfig(catalog)],
-      inferenceFormatFactory: const DirectJsonFormatFactory(),
-    );
-    // Negotiates with what the renderer can draw. Every turn's renderer has
-    // the same catalog, so the capabilities of a throwaway one are enough.
-    final probe = MessageProcessor<ComponentImplementation>(
-      catalogs: [catalog],
-    );
-    requestProcessor = generator.createProcessor(
-      probe.getRendererCapabilities(
-        const CapabilitiesOptions(versions: [A2uiProtocolVersion.v1_0]),
-      ),
-    );
-    probe.dispose();
-    systemPrompt =
-        '${widget.role ?? _role}\n\n${requestProcessor.promptSnippet}';
+    session = AgentSession(client: widget.client, agentId: widget.agentId);
   }
-
-  static const _role =
-      'You are a chat assistant that answers with user interfaces. Reply '
-      'with a short text and build the UI with A2UI. Every answer builds new '
-      'surfaces with new ids.';
-
-  List<ChatMessage> get history => [
-    for (final turn in turns) ...[
-      (fromUser: true, text: turn.prompt),
-      if (turn.raw.isNotEmpty) (fromUser: false, text: turn.raw.toString()),
-    ],
-  ];
 
   /// Scrolls to the end of the chat once the next frame has laid out the new
   /// content, so the latest answer is in view.
@@ -135,108 +94,83 @@ class _A2UIGeneratorChatState extends State<A2UIGeneratorChat> {
     });
   }
 
-  /// How many times a failed request is repeated before giving up.
-  static const maxRetries = 3;
-
   /// Shows the surfaces the turn's renderer creates, and sends the actions
-  /// of its components (a submitted form...) as the user's next message.
+  /// of its components (a submitted form...) to the agent.
   void _bind(_Turn turn) {
     turn.processor.model.onSurfaceCreated.subscribe((surface) {
       setState(() => turn.parts.add(surface));
       _scrollToEnd();
     });
-    turn.processor.model.onAction.subscribe(
-      (action) => send(
-        text:
-            'Action "${action.name}" from surface ${action.surfaceId}: '
-            '${jsonEncode(action.context)}',
-        hidden: true,
-      ),
+    turn.processor.model.onAction.subscribe(_sendAction);
+  }
+
+  Future<void> send() {
+    final prompt = promptController.text.trim();
+    if (prompt.isEmpty || generating) return Future.value();
+    promptController.clear();
+    return _ask(_Turn(prompt, catalog), () => session.send(prompt));
+  }
+
+  Future<void> _sendAction(A2uiRendererAction action) {
+    if (generating) return Future.value();
+    final message = ActionMessage(
+      version: A2uiProtocolVersion.v1_0.jsonValue,
+      action: action,
+    );
+    return _ask(
+      _Turn('', catalog, hidden: true),
+      () => session.sendAction(message.toJson().cast<String, Object?>()),
     );
   }
 
-  Future<void> send({String? text, bool hidden = false}) async {
-    final prompt = (text ?? promptController.text).trim();
-    if (prompt.isEmpty || generating) return;
-    final turn = _Turn(prompt, catalog, hidden: hidden);
+  Future<void> _ask(_Turn turn, Stream<AgentEvent> Function() events) async {
     _bind(turn);
-    if (text == null) promptController.clear();
     setState(() {
       turns.add(turn);
       generating = true;
     });
     _scrollToEnd();
-    // Messages that tell the model what went wrong in the last attempt.
-    var feedback = <ChatMessage>[];
-    while (mounted) {
-      try {
-        await _read(turn, feedback);
-        break;
-      } on Object catch (e) {
-        final message = e is A2uiError ? '${e.code}: ${e.message}' : '$e';
-        if (turn.retries >= maxRetries) {
-          // Out of retries: keep what was valid and show the error.
-          if (e is A2uiError) _render(turn, e.partialResults);
-          turn.error = message;
-          break;
-        }
-        // Ask again, showing the model its failed answer and the error.
-        final failed = turn.raw.toString();
-        feedback = [
-          if (failed.isNotEmpty) (fromUser: false, text: failed),
-          (
-            fromUser: true,
-            text:
-                'That answer failed with: $message\n'
-                'Answer again, fixing it.',
-          ),
-        ];
+    try {
+      await for (final event in events()) {
+        if (!mounted) return;
+        _apply(turn, event);
+      }
+    } on Object catch (e) {
+      if (mounted) setState(() => turn.error = '$e');
+    }
+    if (mounted) setState(() => generating = false);
+    _scrollToEnd();
+  }
+
+  void _apply(_Turn turn, AgentEvent event) {
+    switch (event) {
+      case TextEvent(:final text):
+        setState(() {
+          // The stream splits text anywhere: join it into one paragraph.
+          if (turn.parts.isNotEmpty && turn.parts.last is String) {
+            turn.parts[turn.parts.length - 1] = '${turn.parts.last}$text';
+          } else {
+            turn.parts.add(text);
+          }
+        });
+      case A2uiEvent(:final message):
+        // Creating a surface adds it to turn.parts (see _bind).
+        turn.processor.processMessages(message);
+      case ResetEvent():
         setState(() {
           turn
             ..reset()
             ..retries += 1;
           _bind(turn);
         });
-      }
-    }
-    if (mounted) setState(() => generating = false);
-    _scrollToEnd();
-  }
-
-  /// Reads the answer chunk by chunk and renders each part as soon as it is
-  /// ready, so the UI is painted while the answer arrives. Throws when the
-  /// request or the answer fails.
-  Future<void> _read(_Turn turn, List<ChatMessage> feedback) async {
-    // No state: in chat mode each answer is checked on its own.
-    final reader = requestProcessor.openStream();
-    await for (final chunk in widget.generate(
-      systemPrompt: systemPrompt,
-      history: [...history, ...feedback],
-    )) {
-      turn.raw.write(chunk);
-      _render(turn, reader.feed(chunk));
-    }
-    _render(turn, reader.close());
-  }
-
-  void _render(_Turn turn, List<ResponsePart> parts) {
-    if (!mounted) return;
-    setState(() {
-      for (final part in parts) {
-        switch (part) {
-          case TextPart(:final text):
-            // The stream splits text anywhere: join it into one paragraph.
-            if (turn.parts.isNotEmpty && turn.parts.last is String) {
-              turn.parts[turn.parts.length - 1] = '${turn.parts.last}$text';
-            } else {
-              turn.parts.add(text);
-            }
-          case A2uiPart(:final a2ui):
-            // Creating a surface adds it to turn.parts (see send).
-            turn.processor.processMessages(a2ui);
+      case ErrorEvent(:final code, :final message, :final partial):
+        for (final event in partial) {
+          _apply(turn, event);
         }
-      }
-    });
+        setState(() => turn.error = '$code: $message');
+      case DoneEvent():
+        break;
+    }
     _scrollToEnd();
   }
 
@@ -247,6 +181,7 @@ class _A2UIGeneratorChatState extends State<A2UIGeneratorChat> {
     for (final turn in turns) {
       turn.processor.dispose();
     }
+    unawaited(session.close());
     super.dispose();
   }
 
@@ -346,7 +281,7 @@ class _TurnView extends StatelessWidget {
             Padding(
               padding: const EdgeInsets.only(top: 8),
               child: Text(
-                'Retried ${turn.retries}/${_A2UIGeneratorChatState.maxRetries}',
+                'Retried ${turn.retries}',
                 style: Theme.of(context).textTheme.bodySmall,
               ),
             ),

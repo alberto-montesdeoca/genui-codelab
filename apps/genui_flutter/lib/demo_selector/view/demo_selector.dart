@@ -1,12 +1,14 @@
+import 'package:genui_api/genui_api.dart';
 import 'package:genui_codelab/a2ui_generator_canvass/a2ui_generator_canvass.dart';
 import 'package:genui_codelab/a2ui_generator_chat/a2ui_generator_chat.dart';
-import 'package:genui_codelab/gemini/gemini_generate.dart';
 import 'package:genui_codelab/hello_a2ui/hello_a2ui.dart';
 import 'package:genui_codelab/travel_booking/travel_booking.dart';
 import 'package:material_ui/material_ui.dart';
 
 class DemoSelector extends StatelessWidget {
-  const new({super.key});
+  const new({required this.client, super.key});
+
+  final AgentClient client;
 
   @override
   Widget build(BuildContext context) {
@@ -24,21 +26,19 @@ class DemoSelector extends StatelessWidget {
             title: 'Generator: canvas',
             subtitle: 'Gemini builds one UI from a prompt, streamed',
             icon: Icons.brush_outlined,
-            builder: (_) =>
-                const A2UIGeneratorCanvass(generate: geminiGenerate),
+            builder: (_) => A2UIGeneratorCanvass(client: client),
           ),
           _DemoTile(
             title: 'Generator: chat',
             subtitle: 'Gemini answers each message with new UI',
             icon: Icons.chat_bubble_outline,
-            builder: (_) =>
-                const A2UIGeneratorChat(generate: geminiGenerateChat),
+            builder: (_) => A2UIGeneratorChat(client: client),
           ),
           _DemoTile(
             title: 'Travel booking',
             subtitle: 'A booking chat built with our own design system',
             icon: Icons.flight_takeoff,
-            builder: (_) => const TravelBooking(generate: geminiGenerateChat),
+            builder: (_) => TravelBooking(client: client),
           ),
         ],
       ),
