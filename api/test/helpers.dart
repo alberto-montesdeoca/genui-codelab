@@ -17,6 +17,11 @@ const bogusChunks = [
   '<a2ui-json>\n[{"version":"1.0","bogus":1}]\n</a2ui-json>',
 ];
 
+/// Another answer the A2UI parser rejects, with a different error.
+const otherBogusChunks = [
+  '<a2ui-json>\n[{"version":"1.0","other":1}]\n</a2ui-json>',
+];
+
 /// A valid block followed by one the parser rejects, in the same chunk.
 final List<String> partiallyValidChunks = [
   [

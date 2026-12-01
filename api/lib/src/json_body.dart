@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:dart_frog/dart_frog.dart';
 
 /// The JSON object in the body of [request], or null when the body is not
@@ -10,3 +12,9 @@ Future<Map<String, Object?>?> readJsonObject(Request request) async {
     return null;
   }
 }
+
+/// The answer to a turn that starts while the session is still answering.
+Response busyResponse() => Response.json(
+  statusCode: HttpStatus.conflict,
+  body: {'error': 'The session is still answering. Wait for it to finish.'},
+);

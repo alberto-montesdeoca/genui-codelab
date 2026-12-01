@@ -10,16 +10,15 @@ Future<Response> onRequest(RequestContext context) async {
   }
   final body = await readJsonObject(context.request);
   final agentId = body?['agentId'];
-  final agent = agentId is String
-      ? context.read<AgentRegistry>()[agentId]
+  final session = agentId is String
+      ? context.read<AgentService>().createSession(agentId)
       : null;
-  if (agent == null) {
+  if (session == null) {
     return Response.json(
       statusCode: HttpStatus.badRequest,
       body: {'error': 'Unknown or missing "agentId": $agentId'},
     );
   }
-  final session = context.read<SessionStore>().create(agent);
   return Response.json(
     statusCode: HttpStatus.created,
     body: {'sessionId': session.id},

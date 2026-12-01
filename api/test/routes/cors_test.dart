@@ -5,6 +5,7 @@ import 'package:dart_frog/dart_frog.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:test/test.dart';
 
+import '../../routes/_middleware.dart' as root_middleware;
 import 'route_helpers.dart';
 
 void main() {
@@ -30,6 +31,19 @@ void main() {
       equals('content-type'),
     );
     expect(called, isFalse);
+  });
+
+  test('keeps the headers the route set', () async {
+    final handler = cors()((context) => Response(headers: {'x-route': 'kept'}));
+    final response = await handler(contextFor(HttpMethod.post));
+    expect(response.headers['x-route'], equals('kept'));
+  });
+
+  test('is applied to every route by the root middleware', () async {
+    final handler = root_middleware.middleware((context) => Response());
+    final response = await handler(contextFor(HttpMethod.options));
+    expect(response.statusCode, equals(HttpStatus.noContent));
+    expect(response.headers['access-control-allow-origin'], equals('*'));
   });
 
   test('adds the CORS headers to the response of a route', () async {

@@ -24,19 +24,17 @@ class Harness {
     when(request.json)
         .thenAnswer((_) async => invalidJson ? jsonDecode('{') : body);
     when(() => context.request).thenReturn(request);
-    when(() => context.read<AgentRegistry>()).thenReturn(registry);
-    when(() => context.read<SessionStore>()).thenReturn(store);
-    when(() => context.read<AgentService>())
-        .thenReturn(AgentService(model: model));
+    when(() => context.read<AgentService>()).thenReturn(service);
   }
 
   final context = MockRequestContext();
-  final registry = AgentRegistry.standard();
-  final store = SessionStore();
   final model = MockModelClient();
+  late final service = AgentService(model: model);
+
+  SessionStore get store => service.sessions;
 
   Session newSession([String agentId = chatAgentId]) =>
-      store.create(registry[agentId]!);
+      service.createSession(agentId)!;
 }
 
 /// The events of a streamed NDJSON [response].

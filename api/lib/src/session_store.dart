@@ -24,6 +24,10 @@ class Session {
   /// Chat only: the conversation so far.
   final List<ChatMessage> history = [];
 
+  /// Whether a turn is running. A session takes one turn at a time, because
+  /// its history and renderer state are shared by all of them.
+  bool busy = false;
+
   /// Starts the conversation over.
   void reset() {
     history.clear();
@@ -35,9 +39,16 @@ class Session {
 
 /// Keeps the sessions in memory: enough for a codelab, but sessions are lost
 /// when the server restarts and do not work across several instances.
+///
+/// It holds at most [maxSessions]: the oldest one goes when a new one does
+/// not fit, so memory cannot grow without end.
 class SessionStore {
   /// Creates a store. Pass a [random] to get predictable ids in tests.
-  new({Random? random}) : _random = random ?? Random.secure();
+  new({this.maxSessions = 1000, Random? random})
+    : _random = random ?? Random.secure();
+
+  /// How many sessions the store keeps.
+  final int maxSessions;
 
   final Random _random;
   final _sessions = <String, Session>{};
@@ -48,6 +59,10 @@ class SessionStore {
       for (var i = 0; i < 16; i++)
         _random.nextInt(256).toRadixString(16).padLeft(2, '0'),
     ].join();
+    if (_sessions.length >= maxSessions) {
+      // A map keeps its insertion order, so the first key is the oldest.
+      _sessions.remove(_sessions.keys.first);
+    }
     return _sessions[id] = Session(id: id, agent: agent);
   }
 

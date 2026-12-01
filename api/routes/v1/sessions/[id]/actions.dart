@@ -9,7 +9,8 @@ Future<Response> onRequest(RequestContext context, String id) async {
   if (context.request.method != HttpMethod.post) {
     return Response(statusCode: HttpStatus.methodNotAllowed);
   }
-  final session = context.read<SessionStore>()[id];
+  final service = context.read<AgentService>();
+  final session = service.session(id);
   if (session == null) return Response(statusCode: HttpStatus.notFound);
   final message = await readJsonObject(context.request);
   if (message == null) {
@@ -18,7 +19,9 @@ Future<Response> onRequest(RequestContext context, String id) async {
       body: {'error': 'The body must be a JSON object.'},
     );
   }
-  return ndjsonResponse(
-    context.read<AgentService>().handleAction(session, message),
-  );
+  try {
+    return ndjsonResponse(service.handleAction(session, message));
+  } on SessionBusyException {
+    return busyResponse();
+  }
 }

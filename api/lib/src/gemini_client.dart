@@ -39,7 +39,4 @@ class GeminiClient implements ModelClient {
       if (text != null) yield text;
     }
   }
-
-  /// Releases the underlying HTTP client.
-  void close() => _client.close();
 }

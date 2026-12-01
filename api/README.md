@@ -35,8 +35,18 @@ A client picks an agent by id when it creates a session.
 | `POST` | `/v1/sessions/[id]/reset` | `204` |
 | `DELETE` | `/v1/sessions/[id]` | `204` |
 
-An unknown session is a `404`. Sessions live in memory, so they are lost when
-the server restarts.
+An unknown session is a `404`. A session takes one turn at a time: a message,
+action or reset that arrives while it is still answering is a `409`. A message
+must have 1 to 8000 characters. If the client disconnects, the turn ends when
+the model next produces something, and that user message is not kept in the
+chat history.
+
+Sessions live in memory, so they are lost when the server restarts. The store
+keeps at most 1000 and drops the oldest first. The routes have no
+authentication, so run the server only where you trust the callers.
+
+When the model itself fails, the client only gets `MODEL_ERROR` with a generic
+message. The detail goes to the server's standard error.
 
 ### The NDJSON stream
 

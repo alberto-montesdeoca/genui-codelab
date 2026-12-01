@@ -22,6 +22,16 @@ void main() {
       expect(store[session.id], isNull);
     });
 
+    test('forgets the oldest session when it is full', () {
+      final store = SessionStore(maxSessions: 2);
+      final first = store.create(registry['chat']!);
+      final second = store.create(registry['chat']!);
+      final third = store.create(registry['chat']!);
+      expect(store[first.id], isNull);
+      expect(store[second.id], same(second));
+      expect(store[third.id], same(third));
+    });
+
     test('removing an unknown id does nothing', () {
       expect(() => SessionStore().remove('nope'), returnsNormally);
     });

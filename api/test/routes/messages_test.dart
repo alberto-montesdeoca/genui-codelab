@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:api/api.dart';
 import 'package:dart_frog/dart_frog.dart';
 import 'package:genui_api/genui_api.dart';
 import 'package:test/test.dart';
@@ -21,6 +22,7 @@ void main() {
       );
       expect(response.statusCode, equals(HttpStatus.ok));
       expect(response.headers['content-type'], equals('application/x-ndjson'));
+      expect(response.headers['cache-control'], equals('no-cache'));
       final events = await eventsOf(response);
       expect(events.map((e) => e.runtimeType), [
         TextEvent,
@@ -35,19 +37,27 @@ void main() {
       expect(response.statusCode, equals(HttpStatus.notFound));
     });
 
-    test('rejects a missing or blank text', () async {
-      for (final body in [
-        <String, Object?>{},
-        {'text': '  '},
-        {'text': 1},
-      ]) {
+    for (final (name, body) in <(String, Object?)>[
+      ('missing', <String, Object?>{}),
+      ('blank', {'text': '  '}),
+      ('not a string', {'text': 1}),
+      ('too long', {'text': 'x' * (AgentService.maxTextLength + 1)}),
+    ]) {
+      test('rejects a text that is $name', () async {
         final h = Harness(body: body);
         final response = await messages_route.onRequest(
           h.context,
           h.newSession().id,
         );
         expect(response.statusCode, equals(HttpStatus.badRequest));
-      }
+      });
+    }
+
+    test('is a 409 while the session is still answering', () async {
+      final h = Harness(body: {'text': 'hello'});
+      final session = h.newSession()..busy = true;
+      final response = await messages_route.onRequest(h.context, session.id);
+      expect(response.statusCode, equals(HttpStatus.conflict));
     });
 
     test('only accepts POST', () async {
@@ -87,6 +97,13 @@ void main() {
       expect(response.statusCode, equals(HttpStatus.notFound));
     });
 
+    test('is a 409 while the session is still answering', () async {
+      final h = Harness(body: action);
+      final session = h.newSession()..busy = true;
+      final response = await actions_route.onRequest(h.context, session.id);
+      expect(response.statusCode, equals(HttpStatus.conflict));
+    });
+
     test('rejects a body that is not an object', () async {
       final h = Harness(body: 'nope');
       final response = await actions_route.onRequest(
@@ -115,6 +132,16 @@ void main() {
     test('is a 404 for an unknown session', () {
       final response = reset_route.onRequest(Harness().context, 'nope');
       expect(response.statusCode, equals(HttpStatus.notFound));
+    });
+
+    test('is a 409 while the session is still answering', () {
+      final h = Harness();
+      final session = h.newSession()
+        ..busy = true
+        ..history.add((fromUser: true, text: 'hi'));
+      final response = reset_route.onRequest(h.context, session.id);
+      expect(response.statusCode, equals(HttpStatus.conflict));
+      expect(session.history, isNotEmpty);
     });
 
     test('only accepts POST', () {

@@ -9,6 +9,6 @@ Response onRequest(RequestContext context, String id) {
   if (context.request.method != HttpMethod.delete) {
     return Response(statusCode: HttpStatus.methodNotAllowed);
   }
-  context.read<SessionStore>().remove(id);
+  context.read<AgentService>().endSession(id);
   return Response(statusCode: HttpStatus.noContent);
 }

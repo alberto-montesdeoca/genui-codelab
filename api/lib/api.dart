@@ -1,5 +1,6 @@
 export 'src/agent_service.dart';
 export 'src/agents.dart';
+export 'src/api_key.dart';
 export 'src/cors.dart';
 export 'src/gemini_client.dart';
 export 'src/json_body.dart';

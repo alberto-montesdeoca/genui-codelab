@@ -26,14 +26,12 @@ void main() {
       await release.future;
     });
 
-    final store = SessionStore();
-    final session = store.create(AgentRegistry.standard()['chat']!);
     final service = AgentService(model: model);
-    final handler =
-        ((RequestContext context) =>
-                messages_route.onRequest(context, session.id))
-            .use(provider<SessionStore>((_) => store))
-            .use(provider<AgentService>((_) => service));
+    final session = service.createSession(chatAgentId)!;
+    final handler = ((RequestContext context) => messages_route.onRequest(
+      context,
+      session.id,
+    )).use(cors()).use(provider<AgentService>((_) => service));
     final server = await serve(handler, InternetAddress.loopbackIPv4, 0);
     final client = HttpClient();
     addTearDown(() async {
@@ -48,6 +46,13 @@ void main() {
     request.headers.contentType = ContentType.json;
     request.write(jsonEncode({'text': 'hello'}));
     final response = await request.close();
+    // The CORS middleware does not stop the streaming, nor drop the headers.
+    expect(response.headers.value('access-control-allow-origin'), equals('*'));
+    expect(
+      response.headers.contentType?.mimeType,
+      equals('application/x-ndjson'),
+    );
+    expect(response.headers.value('cache-control'), equals('no-cache'));
 
     // The first events arrive while the model is still "thinking".
     final first = await decodeNdjson(response).first.timeout(
