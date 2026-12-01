@@ -12,15 +12,19 @@ A Very Good Project created by Very Good CLI.
 
 ## Getting Started 🚀
 
+The Flutter app lives in `apps/genui_flutter`. Paths such as `lib/` and `ios/` in the sections below are relative to that folder.
+
 This project contains 3 flavors:
 
 - development
 - staging
 - production
 
-To run the desired flavor either use the launch configuration in VSCode/Android Studio or use the following commands:
+To run the desired flavor either use the launch configuration in VSCode/Android Studio or use the following commands from `apps/genui_flutter`:
 
 ```sh
+$ cd apps/genui_flutter
+
 # Development
 $ flutter run --flavor development --target lib/main_development.dart
 
@@ -37,7 +41,7 @@ _\*Genui Codelab works on iOS, Android, Web, and Windows._
 
 ## Running Tests 🧪
 
-To run all unit and widget tests use the following command:
+To run all unit and widget tests use the following command from `apps/genui_flutter`:
 
 ```sh
 $ very_good test --coverage --test-randomize-ordering-seed random
@@ -77,7 +81,7 @@ This project follows the [official internationalization guide for Flutter][inter
 
 ### Adding Strings
 
-1. To add a new localizable string, open the `app_en.arb` file at `lib/l10n/arb/app_en.arb` and add a new key/value pair with the relevant description (optional):
+1. To add a new localizable string, open the `app_en.arb` file at `apps/genui_flutter/lib/l10n/arb/app_en.arb` and add a new key/value pair with the relevant description (optional):
 
 ```arb
 {
@@ -123,7 +127,7 @@ Update the `CFBundleLocalizations` array in the `Info.plist` at `ios/Runner/Info
 
 ### Adding Translations
 
-1. For each supported locale, add a new ARB file in `lib/l10n/arb`:
+1. For each supported locale, add a new ARB file in `apps/genui_flutter/lib/l10n/arb`:
 
 ```
 ├── l10n
@@ -155,6 +159,7 @@ Update the `CFBundleLocalizations` array in the `Info.plist` at `ios/Runner/Info
 To use the latest translations changes, you will need to generate them:
 
 ```sh
+# From apps/genui_flutter
 flutter gen-l10n --arb-dir="lib/l10n/arb"
 ```
 

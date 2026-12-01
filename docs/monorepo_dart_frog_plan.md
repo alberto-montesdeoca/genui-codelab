@@ -3,20 +3,20 @@
 ## Current state
 
 - `a2ui_agent` is used by two widgets. `TravelBooking` reuses the chat.
-  - **Canvas** (`lib/a2ui_generator_canvass/view/a2ui_generator_canvass.dart`): sends a single prompt with no history (`geminiGenerate`). It keeps a `RendererState` so each turn updates the surfaces of earlier turns. On failure it shows the error and the partial results; it **does not retry**. "Back" deletes the surfaces and creates a new state.
-  - **Chat** (`lib/a2ui_generator_chat/view/a2ui_generator_chat.dart`): sends the full history, where the model's answers are stored raw, A2UI blocks included. Each turn has its own renderer. On failure it retries up to 3 times, showing the model its failed answer and the error. Component actions are sent as a hidden user message: `Action "<name>" from surface <id>: <json>`.
-- The Gemini call lives in `lib/gemini/gemini_generate.dart`. The API key comes in through `--dart-define`, so it ends up inside the binary. Moving the call to the backend fixes that.
+  - **Canvas** (`apps/genui_flutter/lib/a2ui_generator_canvass/view/a2ui_generator_canvass.dart`): sends a single prompt with no history (`geminiGenerate`). It keeps a `RendererState` so each turn updates the surfaces of earlier turns. On failure it shows the error and the partial results; it **does not retry**. "Back" deletes the surfaces and creates a new state.
+  - **Chat** (`apps/genui_flutter/lib/a2ui_generator_chat/view/a2ui_generator_chat.dart`): sends the full history, where the model's answers are stored raw, A2UI blocks included. Each turn has its own renderer. On failure it retries up to 3 times, showing the model its failed answer and the error. Component actions are sent as a hidden user message: `Action "<name>" from surface <id>: <json>`.
+- The Gemini call lives in `apps/genui_flutter/lib/gemini/gemini_generate.dart`. The API key comes in through `--dart-define`, so it ends up inside the binary. Moving the call to the backend fixes that.
 - `a2ui_agent` is pure Dart: it depends on `a2ui_core` and `antlr4`, and its only `dart:io` use sits behind a conditional import. It can run on a server unchanged.
 - `a2ui_core` ships a pure-Dart basic catalog, `BasicCatalog.v1_0()`, which works as a `CatalogApi` for `CatalogConfig`.
 - `ComponentImplementation` (from `a2ui_flutter`) extends `ComponentApi` and only adds `builder`, so the schemas can be separated from the widgets.
-- The travel catalog (`lib/travel_booking/catalog/travel_catalog.dart`) mixes schemas and widgets, and takes `BasicComponents.column/row/text/button` and `BasicComponents.api.definitions` from `a2ui_flutter`.
+- The travel catalog (`apps/genui_flutter/lib/travel_booking/catalog/travel_catalog.dart`) mixes schemas and widgets, and takes `BasicComponents.column/row/text/button` and `BasicComponents.api.definitions` from `a2ui_flutter`.
 
 ## Target layout
 
 ```text
 genui_codelab/
 ├── pubspec.yaml                 # pub workspace root
-├── apps/genui_codelab/          # the current Flutter app (git mv)
+├── apps/genui_flutter/          # the current Flutter app (git mv)
 ├── api/                         # Dart Frog backend
 └── packages/
     ├── genui_api/               # pure Dart: protocol events + streaming HTTP client
@@ -70,9 +70,9 @@ Each phase is a pull request that can be merged on its own.
 
 ### 1. Monorepo skeleton, no behavior change
 
-- `git mv` the app to `apps/genui_codelab/`.
+- `git mv` the app to `apps/genui_flutter/`.
 - Root `pubspec.yaml` with `workspace:`, and `resolution: workspace` in each package.
-- `.vscode/launch.json`: add `"cwd": "apps/genui_codelab"`, because `--dart-define-from-file=.env` is a relative path.
+- `.vscode/launch.json`: add `"cwd": "apps/genui_flutter"`, because `--dart-define-from-file=.env` is a relative path.
 - Update `.idea/runConfigurations` and `.github/workflows/main.yaml` (`working_directory`).
 - Check: tests and `flutter run` work as before.
 
