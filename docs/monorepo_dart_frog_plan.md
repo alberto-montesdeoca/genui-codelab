@@ -13,9 +13,9 @@
 
 ## Target layout
 
-```
+```text
 genui_codelab/
-├── pubspec.yaml                 # pub workspace root (if the phase 0 spike allows it)
+├── pubspec.yaml                 # pub workspace root
 ├── apps/genui_codelab/          # the current Flutter app (git mv)
 ├── api/                         # Dart Frog backend
 └── packages/
@@ -58,20 +58,20 @@ Each phase is a pull request that can be merged on its own.
 
 ### 0. Feasibility spikes (before moving anything)
 
-- Create a minimal Dart Frog project inside a pub workspace and try `dart_frog dev` and `dart_frog build`. If it fails, `api/` stays outside the workspace and uses `path:` dependencies.
+- Create a minimal Dart Frog project inside a pub workspace and try `dart_frog dev` and `dart_frog build`. If it fails, `api/` stays outside the workspace and uses `path:` dependencies (not needed, see Results).
 - Check that Dart Frog's `Response.stream` sends each NDJSON line without waiting for the end, with `curl -N`.
 - Run the CI spell check on this document: it checks every `**/*.md` with English-only dictionaries, so terms such as `NDJSON` may need to go into `words` in `.github/cspell.json`.
 
 **Results (done):**
 
-- **Pub workspace: works.** A root `pubspec.yaml` with `workspace:`, plus `resolution: workspace` in `api/` and a sibling pure Dart package, resolves with one `dart pub get`. `dart_frog dev` runs and hot reload is enabled. `dart_frog build` bundles the workspace package into `build/.dart_frog_path_dependencies/` and writes a `pubspec_overrides.yaml` that sets `resolution: null`. The built server starts and serves requests. So `api/` **stays inside the workspace**; the `path:` fallback is not needed. Tested with Dart Frog CLI 1.2.16 and `dart_frog` 1.2.8.
+- **Pub workspace: works.** A root `pubspec.yaml` with `workspace:`, plus `resolution: workspace` in `api/` and a sibling pure Dart package, resolves with one `dart pub get`. `dart_frog dev` runs and hot reload is enabled. `dart_frog build` bundles the workspace package into `build/.dart_frog_path_dependencies/` and writes a `pubspec_overrides.yaml` that sets `resolution: null`. The built server starts and serves requests. So `api/` **stays inside the workspace**; the `path:` fallback is not needed. Tested with Dart SDK 3.13.7, Dart Frog CLI 1.2.16 and `dart_frog` 1.2.8.
 - **Streaming: works only with `bufferOutput: false`.** With the default (`true`), five NDJSON lines sent one second apart all reached `curl -N` at the end, in both `dart_frog dev` and the built server. With `Response.stream(bufferOutput: false)` each line arrived on time in both. **Phase 3 must pass `bufferOutput: false` on every NDJSON response**, and a route test should assert it.
-- **Spell check: 13 findings, none for `NDJSON`.** Added `antlr`, `codelab`, `genui` and `googleai` to `words` in `.github/cspell.json`.
+- **Spell check: 4 unique unknown words (13 occurrences), none of them `NDJSON`.** Added `antlr`, `codelab`, `genui` and `googleai` to `words` in `.github/cspell.json`.
 
 ### 1. Monorepo skeleton, no behavior change
 
 - `git mv` the app to `apps/genui_codelab/`.
-- Root `pubspec.yaml` with `workspace:`, and `resolution: workspace` in each package, depending on the phase 0 result.
+- Root `pubspec.yaml` with `workspace:`, and `resolution: workspace` in each package.
 - `.vscode/launch.json`: add `"cwd": "apps/genui_codelab"`, because `--dart-define-from-file=.env` is a relative path.
 - Update `.idea/runConfigurations` and `.github/workflows/main.yaml` (`working_directory`).
 - Check: tests and `flutter run` work as before.
@@ -94,7 +94,8 @@ Each phase is a pull request that can be merged on its own.
 - `RendererToAgentMessageProcessor` for actions.
 - CORS middleware for web.
 - `genui_api` package: the NDJSON events with their JSON. Used by both server and client.
-- Route and service tests with `mocktail`, faking Gemini.
+- Every NDJSON route returns `Response.stream(bufferOutput: false)`, as the phase 0 results require.
+- Route and service tests with `mocktail`, faking Gemini. They must assert that NDJSON responses use `bufferOutput: false`, that `reset` comes before each retry and retries stop at 3, and that canvas never retries.
 
 ### 4. Client integration
 
@@ -105,11 +106,11 @@ Each phase is a pull request that can be merged on its own.
   - **Android:** add the `INTERNET` permission to the `main` manifest (today it is only in `debug/` and `profile/`), and a `network_security_config` that allows `http://10.0.2.2` in development.
   - **macOS:** add `com.apple.security.network.client` to `DebugProfile.entitlements` and `Release.entitlements`. Neither has it today.
   - **iOS:** `localhost` works in the simulator. A local network IP needs `NSAllowsLocalNetworking`.
-- Widget tests with a fake client, to pass CI's coverage gate. These widgets have no tests today.
+- Widget tests with a fake client, to pass CI's coverage gate. These widgets have no tests today. Cover a session 404, an `error` event with partial results, and a `reset` mid-stream.
 
 ### 5. CI and docs
 
-- A job for `api/` and `packages/` (format, analysis and tests) with filtered `paths`.
+- A job for `api/` and `packages/` (format, analysis and tests with coverage, enforcing a threshold like the app's) with filtered `paths`.
 - Move `.env.example` to `api/`. The README explains how to start `dart_frog dev` and the app.
 
 ### Optional (separate pull request)
@@ -118,7 +119,7 @@ Each phase is a pull request that can be merged on its own.
 
 ## Risks
 
-- **Dart Frog and pub workspaces:** settled in phase 0 (works).
+- **Dart Frog and pub workspaces:** settled in phase 0 for `api/` plus a pure Dart package; adding the Flutter app as a workspace member is verified in phase 1.
 - **Retries while streaming in the chat:** the client has already painted surfaces when `reset` arrives. Test that no orphan surfaces remain.
 - **In-memory sessions are lost when the server restarts:** the client must handle a session 404 by creating a new session.
 - **Hello A2UI:** this demo does not use the agent, so it stays as it is.
