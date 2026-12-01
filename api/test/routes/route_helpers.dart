@@ -11,8 +11,6 @@ class MockRequestContext extends Mock implements RequestContext;
 
 class MockRequest extends Mock implements Request;
 
-/// A route's world: a store, a fake model and a request with a method and a
-/// JSON body.
 class Harness {
   new({
     HttpMethod method = HttpMethod.post,
@@ -37,6 +35,5 @@ class Harness {
       service.createSession(agentId)!;
 }
 
-/// The events of a streamed NDJSON [response].
 Future<List<AgentEvent>> eventsOf(Response response) =>
     decodeNdjson(response.bytes()).toList();

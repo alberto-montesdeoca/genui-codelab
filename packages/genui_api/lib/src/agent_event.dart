@@ -1,12 +1,8 @@
-/// One event of an agent's answer.
-///
-/// The server streams them as NDJSON, one JSON object per line, and every
+/// An event of an agent's answer, streamed as one NDJSON line each. Every
 /// answer ends with [DoneEvent].
 sealed class AgentEvent {
   const new();
 
-  /// Reads an event written by [toJson].
-  ///
   /// Throws a [FormatException] when [json] is not a known event.
   factory fromJson(Map<String, Object?> json) {
     final type = json['type'];
@@ -42,7 +38,6 @@ sealed class AgentEvent {
     }
   }
 
-  /// The JSON object that is written on one NDJSON line.
   Map<String, Object?> toJson();
 
   static String _string(Map<String, Object?> json, String key) {
@@ -54,34 +49,28 @@ sealed class AgentEvent {
   }
 }
 
-/// A piece of the model's prose.
+/// A piece of the model's prose, split anywhere.
 final class TextEvent extends AgentEvent {
-  /// Creates a text event.
   const new(this.text);
 
-  /// The text, which the model may split anywhere.
   final String text;
 
   @override
   Map<String, Object?> toJson() => {'type': 'text', 'text': text};
 }
 
-/// One A2UI message, as JSON, ready for the renderer.
+/// One A2UI message as JSON.
 final class A2uiEvent extends AgentEvent {
-  /// Creates an A2UI event.
   const new(this.message);
 
-  /// The A2UI message.
   final Map<String, Object?> message;
 
   @override
   Map<String, Object?> toJson() => {'type': 'a2ui', 'message': message};
 }
 
-/// Chat only: a retry is coming, so the client drops this turn's answer so
-/// far and starts a new renderer.
+/// Chat only: a retry is coming, so drop the answer so far.
 final class ResetEvent extends AgentEvent {
-  /// Creates a reset event.
   const new();
 
   @override
@@ -90,17 +79,15 @@ final class ResetEvent extends AgentEvent {
 
 /// The answer failed.
 final class ErrorEvent extends AgentEvent {
-  /// Creates an error event.
   const new({
     required this.code,
     required this.message,
     this.partial = const [],
   });
 
-  /// A short code, such as the A2UI error code or `MODEL_ERROR`.
+  /// The A2UI error code, or `MODEL_ERROR`.
   final String code;
 
-  /// What went wrong.
   final String message;
 
   /// The valid events that were ready before the failure.
@@ -115,9 +102,8 @@ final class ErrorEvent extends AgentEvent {
   };
 }
 
-/// The end of the answer. It comes last, also after an [ErrorEvent].
+/// The end of the answer, also after an [ErrorEvent].
 final class DoneEvent extends AgentEvent {
-  /// Creates a done event.
   const new();
 
   @override

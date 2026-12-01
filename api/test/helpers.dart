@@ -4,8 +4,7 @@ import 'package:mocktail/mocktail.dart';
 
 class MockModelClient extends Mock implements ModelClient;
 
-/// A valid answer: prose plus one A2UI block, split in three chunks the way a
-/// model streams it.
+/// A valid answer, prose plus one A2UI block, in three chunks.
 final validChunks = [
   'Hi\n<a2ui-json>\n[{"version":"1.0","createSurface":',
   '{"surfaceId":"s1","catalogId":"${BasicCatalog.v1_0Id}"}}]\n',
@@ -33,8 +32,8 @@ final List<String> partiallyValidChunks = [
   ].join(),
 ];
 
-/// Makes [model] answer each call with the next of [answers], and then keep
-/// repeating the last one.
+/// Makes [model] answer each call with the next of [answers], then repeat the
+/// last one.
 void answerWith(MockModelClient model, List<Object> answers) {
   var call = 0;
   when(
@@ -50,7 +49,6 @@ void answerWith(MockModelClient model, List<Object> answers) {
   });
 }
 
-/// The histories the model was asked with, in order.
 List<List<ChatMessage>> historiesOf(MockModelClient model) {
   final captured = verify(
     () => model.generate(

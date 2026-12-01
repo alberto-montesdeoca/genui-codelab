@@ -6,8 +6,7 @@ const _corsHeaders = <String, Object>{
   'access-control-allow-headers': 'content-type',
 };
 
-/// Lets a browser app on another origin call the API, and answers its
-/// preflight requests.
+/// Lets browser apps on other origins call the API.
 Middleware cors() {
   return (handler) {
     return (context) async {

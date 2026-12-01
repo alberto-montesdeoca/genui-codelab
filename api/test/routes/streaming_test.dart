@@ -46,7 +46,6 @@ void main() {
     request.headers.contentType = ContentType.json;
     request.write(jsonEncode({'text': 'hello'}));
     final response = await request.close();
-    // The CORS middleware does not stop the streaming, nor drop the headers.
     expect(response.headers.value('access-control-allow-origin'), equals('*'));
     expect(
       response.headers.contentType?.mimeType,

@@ -7,28 +7,21 @@ import 'package:api/src/model_client.dart';
 import 'package:api/src/session_store.dart';
 import 'package:genui_api/genui_api.dart';
 
-/// What a client sees when the model fails for a reason that is not about its
-/// answer. The detail can name internals, so it only goes to
-/// [AgentService.onModelError].
+/// What clients see when the model fails; the detail goes to
+/// [AgentService.onModelError], as it can name internals.
 const modelErrorMessage = 'The model failed to answer.';
 
-/// Thrown when a turn starts on a session that is still answering.
+/// A turn started on a session that is still answering.
 class SessionBusyException implements Exception {
-  /// Creates the exception.
   const new();
 
   @override
   String toString() => 'The session is still answering.';
 }
 
-/// Runs an agent's turns: asks the model, parses its answer as A2UI and
-/// streams it as [AgentEvent]s. It also owns the sessions, so routes only
-/// talk to it.
+/// Runs an agent's turns and streams the model's answers as [AgentEvent]s.
+/// It owns the sessions, so routes only talk to it.
 class AgentService {
-  /// Creates a service that asks [model].
-  ///
-  /// [onModelError] hears the exceptions of the model, which clients only see
-  /// as [modelErrorMessage].
   new({
     required this.model,
     AgentRegistry? registry,
@@ -37,58 +30,40 @@ class AgentService {
   }) : registry = registry ?? AgentRegistry.standard(),
        sessions = sessions ?? SessionStore();
 
-  /// How many times a failed chat answer is repeated before giving up.
   static const maxRetries = 3;
 
-  /// The longest message a client may send.
   static const maxTextLength = 8000;
 
-  /// The model the agents talk to.
   final ModelClient model;
 
-  /// The agents a session can talk to.
   final AgentRegistry registry;
 
-  /// The conversations in progress.
   final SessionStore sessions;
 
-  /// Hears the exceptions of the model.
   final void Function(Object error, StackTrace stackTrace)? onModelError;
 
-  /// Starts a session with the agent [agentId], or returns null when there is
-  /// no such agent.
   Session? createSession(String agentId) {
     final agent = registry[agentId];
     return agent == null ? null : sessions.create(agent);
   }
 
-  /// The session with [id], or null when there is none.
   Session? session(String id) => sessions[id];
 
-  /// Ends the session with [id]. Does nothing when there is none.
   void endSession(String id) => sessions.remove(id);
 
-  /// Starts [session]'s conversation over.
-  ///
-  /// Throws [SessionBusyException] while it is answering.
+  /// Throws [SessionBusyException] while the session is answering.
   void resetSession(Session session) {
     if (session.busy) throw const SessionBusyException();
     session.reset();
   }
 
-  /// Streams the answer to [text], a message the user wrote.
-  ///
-  /// Throws [SessionBusyException] while the session is answering: its
-  /// history and renderer state take one turn at a time.
+  /// Throws [SessionBusyException] while the session is answering.
   Stream<AgentEvent> send(Session session, String text) {
     _claim(session);
     return _release(session, _answer(session, text));
   }
 
-  /// Streams the answer to an action of a component, as an `ActionMessage`
-  /// in JSON.
-  ///
-  /// An action nothing on the server handles goes to the model, as the text
+  /// An action no handler takes reaches the model as the text
   /// `Action "<name>" from surface <id>: <json>`.
   ///
   /// Throws [SessionBusyException] while the session is answering.
@@ -132,12 +107,10 @@ class AgentService {
     ActionMessage? action;
     final processor = RendererToAgentMessageProcessor(
       catalogs: [session.agent.catalog],
-      // The callback's `false` tells the processor the action is not handled
-      // here, which its `void` return type does not express.
+      // Returning `false` leaves the action to the model.
       // ignore: void_checks
       onAction: (received) {
         action = received;
-        // Not handled here: the model gets the action.
         return false;
       },
     );
@@ -149,7 +122,6 @@ class AgentService {
       yield const DoneEvent();
       return;
     } on Object {
-      // A body that is JSON but not a message, such as a mistyped field.
       yield const ErrorEvent(
         code: 'INVALID_MESSAGE',
         message: 'The body is not a valid renderer message.',
@@ -200,7 +172,6 @@ class AgentService {
 
   Stream<AgentEvent> _chatTurn(Session session, String text) async* {
     final raw = StringBuffer();
-    // Messages that tell the model what went wrong in the last attempt.
     var feedback = <ChatMessage>[];
     var retries = 0;
     while (true) {
@@ -226,7 +197,6 @@ class AgentService {
           break;
         }
         retries += 1;
-        // Ask again, showing the model its failed answer and the error.
         final failed = raw.toString();
         feedback = [
           if (failed.isNotEmpty) (fromUser: false, text: failed),
@@ -249,8 +219,7 @@ class AgentService {
   static Stream<AgentEvent> _stream(List<ResponsePart> parts) =>
       Stream.fromIterable(_events(parts));
 
-  /// What the model is told about a failure: the A2UI error, or a generic
-  /// line for anything else, whose detail goes to [onModelError].
+  /// The model is told the A2UI error, or a generic line for anything else.
   String _describe(Object e, StackTrace stackTrace) {
     if (e is A2uiError) return '${e.code}: ${e.message}';
     onModelError?.call(e, stackTrace);

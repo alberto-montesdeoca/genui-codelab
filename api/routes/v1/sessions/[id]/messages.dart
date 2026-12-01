@@ -3,8 +3,6 @@ import 'dart:io';
 import 'package:api/api.dart';
 import 'package:dart_frog/dart_frog.dart';
 
-/// `POST /v1/sessions/[id]/messages` with `{"text": "..."}` streams the
-/// agent's answer as NDJSON.
 Future<Response> onRequest(RequestContext context, String id) async {
   if (context.request.method != HttpMethod.post) {
     return Response(statusCode: HttpStatus.methodNotAllowed);

@@ -6,3 +6,4 @@ linter:
   rules:
     # Dart Frog names its dynamic routes with brackets, as in `[id]`.
     simple_directive_paths: false
+    public_member_api_docs: false

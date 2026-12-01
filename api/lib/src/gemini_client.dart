@@ -1,15 +1,12 @@
-// This is a thin wrapper over the SDK that only a live call can exercise.
+// Thin SDK wrapper that only a live call exercises.
 // coverage:ignore-file
 
 import 'package:api/src/model_client.dart';
 import 'package:googleai_dart/googleai_dart.dart';
 
-/// A cheap, fast model is enough for this demo.
 const geminiModel = 'gemini-3.5-flash-lite';
 
-/// A [ModelClient] that calls Gemini with an API key the server holds.
 class GeminiClient implements ModelClient {
-  /// Creates a client that authenticates with [apiKey].
   new({required String apiKey})
     : _client = GoogleAIClient(
         config: GoogleAIConfig.googleAI(authProvider: ApiKeyProvider(apiKey)),

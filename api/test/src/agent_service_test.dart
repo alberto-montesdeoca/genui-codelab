@@ -369,7 +369,6 @@ void main() {
       );
       await first.drain<void>();
       expect(session.busy, isFalse);
-      // The answer ended, so the next turn starts.
       await service.send(session, 'three').drain<void>();
     });
 
