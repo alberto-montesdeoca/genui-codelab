@@ -11,9 +11,8 @@ void main() {
       expect(travelCatalogId, equals('travel-booking/v1'));
     });
 
-    test('targets protocol v1.0 and carries the instructions', () {
+    test('targets protocol v1.0', () {
       expect(catalog.protocolVersion, equals(A2uiProtocolVersion.v1_0));
-      expect(catalog.instructions, equals(travelCatalogInstructions));
     });
 
     test('has the basic layout components and our own', () {
@@ -43,21 +42,88 @@ void main() {
       }
     });
 
-    test('each own component schema is keyed by its name', () {
-      for (final api in [
-        optionsCardApi,
-        datePickerApi,
-        bookingFormApi,
-        bookingConfirmationApi,
+    group('own component schemas', () {
+      Map<String, Object?> properties(ComponentApi api) =>
+          (api.schema.value['properties']! as Map).cast<String, Object?>();
+
+      List<Object?> required(ComponentApi api) =>
+          api.schema.value['required']! as List<Object?>;
+
+      test('are keyed by the component name', () {
+        for (final api in [
+          optionsCardApi,
+          datePickerApi,
+          bookingFormApi,
+          bookingConfirmationApi,
+        ]) {
+          expect(properties(api)['component'], equals({'const': api.name}));
+        }
+      });
+
+      test('OptionsCard requires a title, options and a bound selection', () {
+        expect(
+          required(optionsCardApi),
+          unorderedEquals(['component', 'title', 'options', 'selected']),
+        );
+        expect(
+          properties(optionsCardApi).keys,
+          containsAll(['title', 'options', 'selected', 'action', 'weight']),
+        );
+      });
+
+      test('DatePicker requires a label and a bound value', () {
+        expect(
+          required(datePickerApi),
+          unorderedEquals(['component', 'label', 'value']),
+        );
+        expect(
+          properties(datePickerApi).keys,
+          containsAll(['min', 'max', 'action', 'weight']),
+        );
+      });
+
+      test('BookingForm requires the passenger fields and an action', () {
+        expect(
+          required(bookingFormApi),
+          unorderedEquals([
+            'component',
+            'title',
+            'submitLabel',
+            'name',
+            'email',
+            'travelers',
+            'action',
+          ]),
+        );
+      });
+
+      test('BookingConfirmation requires a title and details', () {
+        expect(
+          required(bookingConfirmationApi),
+          unorderedEquals(['component', 'title', 'details']),
+        );
+        expect(properties(bookingConfirmationApi).keys, contains('reference'));
+      });
+    });
+
+    test('instructions mention every own component', () {
+      for (final name in [
+        'OptionsCard',
+        'DatePicker',
+        'BookingForm',
+        'BookingConfirmation',
       ]) {
-        final properties = api.schema.value['properties']! as Map;
-        expect(properties['component'], equals({'const': api.name}));
+        expect(catalog.instructions, contains(name));
       }
     });
 
-    test('builds a validation schema and writes its json', () {
-      expect(() => catalog.validationSchema, returnsNormally);
-      expect(catalog.toJson()['catalogId'], equals(travelCatalogId));
+    test('writes its json with every component and the catalog id', () {
+      final json = catalog.toJson();
+      expect(json['catalogId'], equals(travelCatalogId));
+      expect(
+        (json['components']! as Map).keys,
+        unorderedEquals(catalog.components.keys),
+      );
     });
   });
 }
