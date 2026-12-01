@@ -11,7 +11,9 @@ android {
 
 dependencies {
     implementation(platform(libs.androidx.compose.bom))
-    api(project(":a2ui"))
+    api(libs.androidx.a2ui.compose.runtime)
+    api(libs.androidx.a2ui.compose.ui)
+    api(libs.androidx.a2ui.model)
     implementation(libs.androidx.compose.ui)
     implementation(libs.androidx.compose.material3)
 

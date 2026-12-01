@@ -1,13 +1,12 @@
 package com.verygoodventures.genui.travel
 
-import kotlinx.serialization.json.Json
-import kotlinx.serialization.json.JsonObject
+import androidx.a2ui.model.protocol.A2uiProtocolConstants
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
 class ModuleSmokeTest {
     @Test
-    fun seesTheA2uiModule() {
-        assertEquals(JsonObject(emptyMap()), Json.parseToJsonElement("{}"))
+    fun androidSpeaksProtocolV09() {
+        assertEquals("v0.9", A2uiProtocolConstants.PROTOCOL_VERSION)
     }
 }

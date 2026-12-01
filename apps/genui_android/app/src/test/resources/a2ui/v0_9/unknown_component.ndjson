@@ -1,0 +1,2 @@
+{"version":"v0.9","createSurface":{"surfaceId":"bad","catalogId":"https://a2ui.org/specification/v0_9/catalogs/basic/catalog.json"}}
+{"version":"v0.9","updateComponents":{"surfaceId":"bad","components":[{"id":"root","component":"Hologram","text":"nope"}]}}

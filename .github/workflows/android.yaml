@@ -43,10 +43,8 @@ jobs:
           ./gradlew
           spotlessCheck
           :app:lintDevelopmentDebug
-          :a2ui:lintDebug
           :travel-catalog:lintDebug
           :agent-api:test
-          :a2ui:testDebugUnitTest
           :travel-catalog:testDebugUnitTest
           :app:testDevelopmentDebugUnitTest
           jacocoTestCoverageVerification

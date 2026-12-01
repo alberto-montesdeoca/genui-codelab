@@ -29,6 +29,5 @@ dependencyResolutionManagement {
 rootProject.name = "genui_android"
 
 include(":app")
-include(":a2ui")
 include(":agent-api")
 include(":travel-catalog")
