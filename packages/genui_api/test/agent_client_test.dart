@@ -45,6 +45,17 @@ void main() {
       expect(jsonDecode(requests.single.body), {'agentId': 'travel'});
     });
 
+    test('asks for a protocol only when it is given', () async {
+      final client = clientAnswering(
+        (_) async => _text('{"sessionId":"abc"}', 201),
+      );
+      await client.createSession('chat', protocol: '0.9');
+      expect(jsonDecode(requests.single.body), {
+        'agentId': 'chat',
+        'protocol': '0.9',
+      });
+    });
+
     test('reports the server error when it cannot create a session', () {
       final client = clientAnswering(
         (_) async => _text('{"error":"Unknown agent"}', 400),

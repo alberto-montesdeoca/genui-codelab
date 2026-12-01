@@ -6,17 +6,90 @@ import 'package:json_schema_builder/json_schema_builder.dart';
 /// The client and the server both import it, so they cannot disagree on it.
 const travelCatalogId = 'travel-booking/v1';
 
-const _dynamicString = r'common_types.json#/$defs/DynamicString';
+/// What differs between the schemas of v1.0 and v0.9: how a binding is
+/// written, where the shared types live, and how a component is assembled.
+/// Everything else is written once, below.
+enum _Dialect {
+  v1_0(A2uiProtocolVersion.v1_0, '@path', 'common_types.json'),
+  v0_9(
+    A2uiProtocolVersion.v0_9,
+    'path',
+    'https://a2ui.org/specification/v0_9/common_types.json',
+  );
 
-/// `OptionsCard`: pick one of several options (flights, hotels...).
-final optionsCardApi = ComponentApi(
+  new(this.protocol, this.binding, this._commonTypes);
+
+  static _Dialect of(A2uiProtocolVersion protocol) => switch (protocol) {
+    A2uiProtocolVersion.v1_0 => v1_0,
+    A2uiProtocolVersion.v0_9 => v0_9,
+    A2uiProtocolVersion.v0_9_1 => throw ArgumentError.value(
+      protocol,
+      'protocol',
+      'Use v0_9: v0.9.1 shares its schemas.',
+    ),
+  };
+
+  final A2uiProtocolVersion protocol;
+
+  /// The key of a data binding: `{"@path": "/a"}` or `{"path": "/a"}`.
+  final String binding;
+
+  final String _commonTypes;
+
+  Map<String, Object?> get dynamicString => {
+    r'$ref': '$_commonTypes#/\$defs/DynamicString',
+  };
+
+  Map<String, Object?> get action => {r'$ref': '$_commonTypes#/\$defs/Action'};
+
+  /// A component of this catalog: [properties] and [required] are its own.
+  Schema component(
+    String name, {
+    required Map<String, Object?> properties,
+    required List<String> required,
+  }) {
+    final own = {
+      'component': {'const': name},
+      ...properties,
+    };
+    if (protocol == A2uiProtocolVersion.v1_0) {
+      return Schema.fromMap({
+        'type': 'object',
+        'properties': {
+          ...own,
+          'weight': {
+            'type': 'number',
+            'description': 'Flex weight inside a Row or Column.',
+            'catalogDefRef': r'#/$defs/Weight',
+          },
+        },
+        'required': ['component', ...required],
+      });
+    }
+    // v0.9 takes `weight` from the catalog's shared definition.
+    return Schema.fromMap({
+      'type': 'object',
+      'allOf': [
+        {r'$ref': '$_commonTypes#/\$defs/ComponentCommon'},
+        {r'$ref': r'#/$defs/CatalogComponentCommon'},
+        {
+          'type': 'object',
+          'properties': own,
+          'required': ['component', ...required],
+        },
+      ],
+      'unevaluatedProperties': false,
+    });
+  }
+}
+
+ComponentApi _optionsCard(_Dialect d) => ComponentApi(
   name: 'OptionsCard',
-  schema: Schema.fromMap(const {
-    'type': 'object',
-    'properties': {
-      'component': {'const': 'OptionsCard'},
+  schema: d.component(
+    'OptionsCard',
+    properties: {
       'title': {
-        r'$ref': _dynamicString,
+        ...d.dynamicString,
         'description': 'Heading of the card, e.g. "Flights to Lisbon".',
       },
       'options': {
@@ -44,42 +117,32 @@ final optionsCardApi = ComponentApi(
         },
       },
       'selected': {
-        r'$ref': _dynamicString,
+        ...d.dynamicString,
         'description':
-            'Bind it to a data path, e.g. {"@path": '
+            'Bind it to a data path, e.g. {"${d.binding}": '
             '"/booking/flight"}. Holds the `value` of the chosen option '
             '(empty string until the user picks one).',
       },
       'action': {
-        r'$ref': r'common_types.json#/$defs/Action',
+        ...d.action,
         'description':
             'Optional. Dispatched right after the user picks, '
             'so the agent learns the choice. Put the chosen path in the '
             'event context.',
       },
-      'weight': {
-        'type': 'number',
-        'description': 'Flex weight inside a Row or Column.',
-        'catalogDefRef': r'#/$defs/Weight',
-      },
     },
-    'required': ['component', 'title', 'options', 'selected'],
-  }),
+    required: ['title', 'options', 'selected'],
+  ),
 );
 
-/// `DatePicker`: a date field that opens a calendar.
-final datePickerApi = ComponentApi(
+ComponentApi _datePicker(_Dialect d) => ComponentApi(
   name: 'DatePicker',
-  schema: Schema.fromMap(const {
-    'type': 'object',
-    'properties': {
-      'component': {'const': 'DatePicker'},
-      'label': {
-        r'$ref': _dynamicString,
-        'description': 'e.g. "Departure date".',
-      },
+  schema: d.component(
+    'DatePicker',
+    properties: {
+      'label': {...d.dynamicString, 'description': 'e.g. "Departure date".'},
       'value': {
-        r'$ref': _dynamicString,
+        ...d.dynamicString,
         'description':
             'Bind it to a data path. Holds the picked date as '
             'YYYY-MM-DD (empty string until picked).',
@@ -95,76 +158,54 @@ final datePickerApi = ComponentApi(
         'description': 'Latest selectable date, YYYY-MM-DD.',
       },
       'action': {
-        r'$ref': r'common_types.json#/$defs/Action',
+        ...d.action,
         'description':
             'Optional. Dispatched right after the user picks, '
             'so the agent learns the choice. Put the chosen path in the '
             'event context.',
       },
-      'weight': {
-        'type': 'number',
-        'description': 'Flex weight inside a Row or Column.',
-        'catalogDefRef': r'#/$defs/Weight',
-      },
     },
-    'required': ['component', 'label', 'value'],
-  }),
+    required: ['label', 'value'],
+  ),
 );
 
-/// `BookingForm`: passenger details plus a submit button.
-final bookingFormApi = ComponentApi(
+ComponentApi _bookingForm(_Dialect d) => ComponentApi(
   name: 'BookingForm',
-  schema: Schema.fromMap(const {
-    'type': 'object',
-    'properties': {
-      'component': {'const': 'BookingForm'},
-      'title': {r'$ref': _dynamicString, 'description': 'Heading.'},
+  schema: d.component(
+    'BookingForm',
+    properties: {
+      'title': {...d.dynamicString, 'description': 'Heading.'},
       'submitLabel': {
-        r'$ref': _dynamicString,
+        ...d.dynamicString,
         'description': 'Text of the submit button, e.g. "Book now".',
       },
       'name': {
-        r'$ref': _dynamicString,
+        ...d.dynamicString,
         'description': 'Bind to a path, e.g. /booking/name. Passenger name.',
       },
       'email': {
-        r'$ref': _dynamicString,
+        ...d.dynamicString,
         'description': 'Bind to a path, e.g. /booking/email.',
       },
       'travelers': {
-        r'$ref': _dynamicString,
+        ...d.dynamicString,
         'description':
             'Bind to a path, e.g. /booking/travelers. Number of '
             'travelers, as text; initialize with "1".',
       },
-      'action': {r'$ref': r'common_types.json#/$defs/Action'},
-      'weight': {
-        'type': 'number',
-        'description': 'Flex weight inside a Row or Column.',
-        'catalogDefRef': r'#/$defs/Weight',
-      },
+      'action': d.action,
     },
-    'required': [
-      'component',
-      'title',
-      'submitLabel',
-      'name',
-      'email',
-      'travelers',
-      'action',
-    ],
-  }),
+    required: ['title', 'submitLabel', 'name', 'email', 'travelers', 'action'],
+  ),
 );
 
-/// `BookingConfirmation`: the final card, with confetti.
-final bookingConfirmationApi = ComponentApi(
+ComponentApi _bookingConfirmation(_Dialect d) => ComponentApi(
   name: 'BookingConfirmation',
-  schema: Schema.fromMap(const {
-    'type': 'object',
-    'properties': {
-      'component': {'const': 'BookingConfirmation'},
+  schema: d.component(
+    'BookingConfirmation',
+    properties: {
       'title': {
-        r'$ref': _dynamicString,
+        ...d.dynamicString,
         'description': 'e.g. "Your trip is booked!".',
       },
       'details': {
@@ -173,18 +214,25 @@ final bookingConfirmationApi = ComponentApi(
         'items': {'type': 'string'},
       },
       'reference': {
-        r'$ref': _dynamicString,
+        ...d.dynamicString,
         'description': 'An invented booking reference, e.g. "TRV-48213".',
       },
-      'weight': {
-        'type': 'number',
-        'description': 'Flex weight inside a Row or Column.',
-        'catalogDefRef': r'#/$defs/Weight',
-      },
     },
-    'required': ['component', 'title', 'details'],
-  }),
+    required: ['title', 'details'],
+  ),
 );
+
+/// `OptionsCard`: pick one of several options (flights, hotels...), in v1.0.
+final ComponentApi optionsCardApi = _optionsCard(_Dialect.v1_0);
+
+/// `DatePicker`: a date field that opens a calendar, in v1.0.
+final ComponentApi datePickerApi = _datePicker(_Dialect.v1_0);
+
+/// `BookingForm`: passenger details plus a submit button, in v1.0.
+final ComponentApi bookingFormApi = _bookingForm(_Dialect.v1_0);
+
+/// `BookingConfirmation`: the final card, with confetti, in v1.0.
+final ComponentApi bookingConfirmationApi = _bookingConfirmation(_Dialect.v1_0);
 
 /// Design guidelines the agent adds to its prompt for this catalog.
 const travelCatalogInstructions = '''
@@ -211,21 +259,30 @@ components. Offer 3 options per card, with realistic invented prices.
 /// The travel booking catalog without widgets: the schemas of our own
 /// components plus `Column`, `Row`, `Text` and `Button` from the basic
 /// catalog.
-Catalog<ComponentApi, FunctionApi> travelCatalogApi() {
-  final basic = BasicCatalog.v1_0();
+///
+/// [protocol] is [A2uiProtocolVersion.v1_0] or [A2uiProtocolVersion.v0_9].
+/// Both versions have the same id and component names; only the wording of
+/// the schemas and the basic components differ.
+Catalog<ComponentApi, FunctionApi> travelCatalogApi({
+  A2uiProtocolVersion protocol = A2uiProtocolVersion.v1_0,
+}) {
+  final d = _Dialect.of(protocol);
+  final basic = d.protocol == A2uiProtocolVersion.v1_0
+      ? BasicCatalog.v1_0()
+      : BasicCatalog.v0_9();
   return Catalog<ComponentApi, FunctionApi>(
     id: travelCatalogId,
     title: 'Travel booking',
     description: 'Design system for booking trips.',
-    protocolVersion: A2uiProtocolVersion.v1_0,
+    protocolVersion: d.protocol,
     instructions: travelCatalogInstructions,
     components: [
       for (final name in const ['Column', 'Row', 'Text', 'Button'])
         basic.components[name]!,
-      optionsCardApi,
-      datePickerApi,
-      bookingFormApi,
-      bookingConfirmationApi,
+      _optionsCard(d),
+      _datePicker(d),
+      _bookingForm(d),
+      _bookingConfirmation(d),
     ],
     functions: basic.functions.values.toList(),
     definitions: basic.definitions,

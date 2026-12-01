@@ -39,6 +39,7 @@ genui_codelab/
    - **Chat / travel:** the server keeps the history with the model's raw answers, retries up to 3 times and emits `reset` before each retry.
 4. **In-memory sessions.** Enough for a codelab; does not work with multiple instances.
 5. **Actions use the A2UI types.** The client sends `ActionMessage(...).toJson()` (from `a2ui_core`), with no custom DTO. The server handles it with `RendererToAgentMessageProcessor` (from `a2ui_agent`). If `onAction` returns `false`, the action goes to the model's turn in the same text format used today. The same path also prepares support for `callAgentFunction`.
+5b. **A session speaks one A2UI protocol.** `POST /v1/sessions` takes an optional `"protocol": "0.9" | "1.0"`. A missing field means `"1.0"`, and any other value, or a non-string, is a `400` with an `error` text. The server keeps one registry per protocol (basic catalog `BasicCatalog.v0_9()` or `v1_0()`, travel catalog `travelCatalogApi(protocol:)`), and the session keeps its agent. A `1.0` session streams `"version": "1.0"` messages and reads v1.0 actions with `RendererToAgentMessageProcessor`. A `0.9` session streams `"version": "v0.9"` messages and reads v0.9 or v0.9.1 `action` envelopes (parsed with `RendererToAgentMessage.fromJson`, since that processor only reads v1.0); a message of the other protocol gets an `error` event. Flutter keeps `1.0`; the Android app asks for `0.9`, the protocol of `androidx.a2ui`.
 6. **The server owns the catalogs.** It registers `BasicCatalog.v1_0()` and the catalog from `travel_catalog_api`. Client and server share that package, so the travel catalog id (`travel-booking/v1`) cannot differ between them. Catalogs are matched by id only, and a mismatch makes the matching fail.
 7. **API key:** read once from `GEMINI_API_KEY` at startup, in Dart Frog's custom `main.dart`. If it is missing, the server does not start. Dart Frog does not read `.env` on its own, so `main.dart` loads `api/.env` with the `dotenv` package; an exported variable wins over the file.
 
@@ -46,7 +47,7 @@ genui_codelab/
 
 | Method | Route | Response |
 | --- | --- | --- |
-| `POST` | `/v1/sessions` (`{agentId}`) | JSON with the session id |
+| `POST` | `/v1/sessions` (`{agentId, protocol?}`) | JSON with the session id |
 | `POST` | `/v1/sessions/[id]/messages` | NDJSON |
 | `POST` | `/v1/sessions/[id]/actions` (`ActionMessage`) | NDJSON |
 | `POST` | `/v1/sessions/[id]/reset` | 204 (canvas) |

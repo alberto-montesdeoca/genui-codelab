@@ -25,9 +25,13 @@ class AgentService {
   new({
     required this.model,
     AgentRegistry? registry,
+    AgentRegistry? registryV09,
     SessionStore? sessions,
     this.onModelError,
   }) : registry = registry ?? AgentRegistry.standard(),
+       registryV09 =
+           registryV09 ??
+           AgentRegistry.standard(protocol: A2uiProtocolVersion.v0_9),
        sessions = sessions ?? SessionStore();
 
   static const maxRetries = 3;
@@ -36,14 +40,24 @@ class AgentService {
 
   final ModelClient model;
 
+  /// The agents that speak protocol v1.0.
   final AgentRegistry registry;
+
+  /// The agents that speak protocol v0.9.
+  final AgentRegistry registryV09;
 
   final SessionStore sessions;
 
   final void Function(Object error, StackTrace stackTrace)? onModelError;
 
-  Session? createSession(String agentId) {
-    final agent = registry[agentId];
+  Session? createSession(
+    String agentId, {
+    A2uiProtocolVersion protocol = A2uiProtocolVersion.v1_0,
+  }) {
+    final agents = protocol == A2uiProtocolVersion.v1_0
+        ? registry
+        : registryV09;
+    final agent = agents[agentId];
     return agent == null ? null : sessions.create(agent);
   }
 
@@ -104,6 +118,10 @@ class AgentService {
     Session session,
     Map<String, Object?> message,
   ) async* {
+    if (!session.agent.protocol.isAtLeast(A2uiProtocolVersion.v1_0)) {
+      yield* _legacyAction(session, message);
+      return;
+    }
     ActionMessage? action;
     final processor = RendererToAgentMessageProcessor(
       catalogs: [session.agent.catalog],
@@ -145,13 +163,53 @@ class AgentService {
       yield const DoneEvent();
       return;
     }
-    final a = received.action;
-    yield* _answer(
-      session,
-      'Action "${a.name}" from surface ${a.surfaceId}: '
-      '${jsonEncode(a.context)}',
-    );
+    yield* _forward(session, received.action);
   }
+
+  /// A v0.9 session: the processor of `a2ui_agent` only reads v1.0, so the
+  /// envelope is parsed here, and only its `action` reaches the model.
+  Stream<AgentEvent> _legacyAction(
+    Session session,
+    Map<String, Object?> message,
+  ) async* {
+    final RendererToAgentMessage parsed;
+    try {
+      parsed = RendererToAgentMessage.fromJson(message);
+      if (A2uiProtocolVersion.parse(parsed.version)
+          .isAtLeast(A2uiProtocolVersion.v1_0)) {
+        throw A2uiValidationError(
+          'A v0.9 session takes v0.9 messages, got version '
+          "'${parsed.version}'.",
+        );
+      }
+    } on A2uiError catch (e) {
+      yield ErrorEvent(code: e.code, message: e.message);
+      yield const DoneEvent();
+      return;
+    } on Object {
+      yield const ErrorEvent(
+        code: 'INVALID_MESSAGE',
+        message: 'The body is not a valid renderer message.',
+      );
+      yield const DoneEvent();
+      return;
+    }
+    if (parsed is! ActionMessage) {
+      yield const ErrorEvent(
+        code: 'UNSUPPORTED_MESSAGE',
+        message: 'The server does not handle this message.',
+      );
+      yield const DoneEvent();
+      return;
+    }
+    yield* _forward(session, parsed.action);
+  }
+
+  Stream<AgentEvent> _forward(Session session, A2uiRendererAction a) => _answer(
+    session,
+    'Action "${a.name}" from surface ${a.surfaceId}: '
+    '${jsonEncode(a.context)}',
+  );
 
   Stream<AgentEvent> _canvasTurn(Session session, String text) async* {
     final reader = session.agent.processor.openStream(

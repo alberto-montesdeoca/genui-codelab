@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:a2ui_core/a2ui_core.dart';
 import 'package:dart_frog/dart_frog.dart';
 import 'package:test/test.dart';
 
@@ -16,6 +17,39 @@ void main() {
       final id = (await response.json() as Map)['sessionId'] as String;
       expect(h.store[id]!.agent.id, equals('travel'));
     });
+
+    test('creates a v1.0 session when no protocol is asked for', () async {
+      final h = Harness(body: {'agentId': 'chat'});
+      final response = await sessions_route.onRequest(h.context);
+      final id = (await response.json() as Map)['sessionId'] as String;
+      expect(h.store[id]!.agent.protocol, equals(A2uiProtocolVersion.v1_0));
+    });
+
+    for (final (wire, version) in [
+      ('1.0', A2uiProtocolVersion.v1_0),
+      ('0.9', A2uiProtocolVersion.v0_9),
+    ]) {
+      test('creates a session on protocol $wire when asked', () async {
+        final h = Harness(body: {'agentId': 'travel', 'protocol': wire});
+        final response = await sessions_route.onRequest(h.context);
+        expect(response.statusCode, equals(HttpStatus.created));
+        final id = (await response.json() as Map)['sessionId'] as String;
+        expect(h.store[id]!.agent.protocol, equals(version));
+        expect(h.store[id]!.agent.catalog.protocolVersion, equals(version));
+      });
+    }
+
+    for (final protocol in ['2.0', 'v0.9', '0.9.1', '', 0.9, 1, null, true]) {
+      test('rejects the protocol $protocol', () async {
+        final h = Harness(body: {'agentId': 'chat', 'protocol': protocol});
+        final response = await sessions_route.onRequest(h.context);
+        expect(response.statusCode, equals(HttpStatus.badRequest));
+        expect(
+          (await response.json() as Map)['error'],
+          allOf(contains('protocol'), contains('"0.9" or "1.0"')),
+        );
+      });
+    }
 
     test('rejects an unknown agent', () async {
       final h = Harness(body: {'agentId': 'nope'});
