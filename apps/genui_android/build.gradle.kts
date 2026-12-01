@@ -37,7 +37,7 @@ val jacocoVersion = libs.versions.jacoco.get()
 class CoverageRule(val includes: List<String>, val minimum: Double)
 
 val coverageRules: Map<String, List<CoverageRule>> = mapOf(
-    ":agent-api" to listOf(CoverageRule(listOf("*"), 0.0)),
+    ":agent-api" to listOf(CoverageRule(listOf("*"), 1.0)),
     ":a2ui" to listOf(CoverageRule(listOf("*"), 0.0)),
     ":travel-catalog" to listOf(CoverageRule(listOf("*"), 0.0)),
     ":app" to listOf(CoverageRule(listOf("*"), 0.0))
@@ -147,6 +147,8 @@ subprojects {
             allow("BSD-3-Clause")
             allow("Apache-2.0")
             allow("ISC")
+            // slf4j-api (a Ktor dependency) names its MIT licence by URL only.
+            allowUrl("https://opensource.org/license/mit")
         }
     }
 
