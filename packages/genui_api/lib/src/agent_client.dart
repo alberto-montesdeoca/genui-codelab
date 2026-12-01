@@ -5,7 +5,6 @@ import 'package:genui_api/src/http_client.dart';
 import 'package:genui_api/src/ndjson.dart';
 import 'package:http/http.dart' as http;
 
-/// The server answered with an unexpected status.
 class AgentApiException implements Exception {
   const new(this.statusCode, this.message);
 
@@ -16,7 +15,7 @@ class AgentApiException implements Exception {
   String toString() => 'AgentApiException($statusCode): $message';
 }
 
-/// The server has no such session, for example after a restart.
+/// The server forgot the session, for example after a restart.
 class SessionNotFoundException implements Exception {
   const new(this.sessionId);
 
@@ -26,7 +25,6 @@ class SessionNotFoundException implements Exception {
   String toString() => 'SessionNotFoundException($sessionId)';
 }
 
-/// Talks to the agent backend over HTTP.
 class AgentClient {
   new({required this.baseUrl, http.Client? httpClient})
     : _http = httpClient ?? createHttpClient();
@@ -73,8 +71,6 @@ class AgentClient {
     _check(response, sessionId, expected: 204);
   }
 
-  void close() => _http.close();
-
   Stream<AgentEvent> _stream(
     String sessionId,
     String route,
@@ -102,7 +98,10 @@ class AgentClient {
     throw AgentApiException(response.statusCode, _errorOf(response.body));
   }
 
-  Uri _uri(String path) => baseUrl.replace(path: path);
+  /// Keeps the path of [baseUrl], for a server behind a prefix like `/api`.
+  Uri _uri(String path) => baseUrl.replace(
+    path: '${baseUrl.path.replaceAll(RegExp(r'/+$'), '')}$path',
+  );
 
   Uri _sessionUri(String id, [String? route]) =>
       _uri('/v1/sessions/$id${route == null ? '' : '/$route'}');

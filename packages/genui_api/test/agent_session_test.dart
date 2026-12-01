@@ -72,7 +72,6 @@ void main() {
   });
 
   test('does not hide errors other than a lost session', () async {
-    await session.send('one').toList();
     final failing = AgentSession(
       client: AgentClient(
         baseUrl: Uri.parse('http://localhost:8080'),
@@ -127,6 +126,22 @@ void main() {
     await session.send('one').toList();
     knownSessions.clear();
     await expectLater(session.close(), completes);
+  });
+
+  test('gives up when a new session is lost too', () async {
+    await session.send('one').toList();
+    final lost = AgentSession(
+      client: AgentClient(
+        baseUrl: Uri.parse('http://localhost:8080'),
+        httpClient: MockClient.streaming((request, body) async {
+          return request.url.path == '/v1/sessions'
+              ? text('{"sessionId":"x"}', 201)
+              : text('', 404);
+        }),
+      ),
+      agentId: 'chat',
+    );
+    expect(lost.send('hi').toList(), throwsA(isA<SessionNotFoundException>()));
   });
 
   test('closing before any message does nothing', () async {

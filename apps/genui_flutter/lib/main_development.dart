@@ -7,5 +7,7 @@ Future<void> main() async {
     'API_BASE_URL',
     defaultValue: 'http://localhost:8080',
   );
-  await bootstrap(() => App(agentClient: agentClientFor(apiBaseUrl)));
+  await bootstrap(
+    () => App(agentClient: agentClientFor(apiBaseUrl, allowInsecure: true)),
+  );
 }

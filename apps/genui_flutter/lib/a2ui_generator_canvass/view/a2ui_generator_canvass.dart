@@ -68,6 +68,7 @@ class _A2UIGeneratorCanvassState extends State<A2UIGeneratorCanvass> {
         // The events that were valid before the failure still draw.
         partial.forEach(_apply);
         if (mounted) setState(() => error = '$code: $message');
+      // The canvas never retries, so the server sends no `reset`.
       case TextEvent() || ResetEvent() || DoneEvent():
         break;
     }
@@ -85,6 +86,8 @@ class _A2UIGeneratorCanvassState extends State<A2UIGeneratorCanvass> {
 
   @override
   void dispose() {
+    // Stops an answer still streaming from painting.
+    turn++;
     promptController.dispose();
     processor.dispose();
     unawaited(session.close());

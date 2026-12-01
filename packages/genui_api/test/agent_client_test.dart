@@ -161,17 +161,35 @@ void main() {
       );
     });
 
-    test('closes the http client', () {
-      final client = AgentClient(
-        baseUrl: baseUrl,
-        httpClient: MockClient((_) async => http.Response('', 200)),
-      );
-      expect(client.close, returnsNormally);
+    test('builds its own http client when none is given', () {
+      expect(AgentClient(baseUrl: baseUrl).baseUrl, equals(baseUrl));
     });
 
-    test('builds its own http client when none is given', () {
-      final client = AgentClient(baseUrl: baseUrl);
-      expect(client.close, returnsNormally);
+    test('keeps the path of the base url', () async {
+      requests = [];
+      final client = AgentClient(
+        baseUrl: Uri.parse('https://example.com/api/'),
+        httpClient: MockClient((request) async {
+          requests.add(http.Request(request.method, request.url));
+          return http.Response('{"sessionId":"abc"}', 201);
+        }),
+      );
+      await client.createSession('chat');
+      expect(requests.single.url.path, equals('/api/v1/sessions'));
+    });
+
+    test('says the session is gone when an action finds none', () {
+      final client = clientAnswering((_) async => _text('', 404));
+      expect(
+        client.sendAction('abc', {'version': '1.0'}).toList(),
+        throwsA(isA<SessionNotFoundException>()),
+      );
+    });
+
+    test('sends json', () async {
+      final client = clientAnswering((_) async => _ndjson([const DoneEvent()]));
+      await client.sendMessage('abc', 'hi').toList();
+      expect(requests.single.headers['content-type'], contains('json'));
     });
   });
 }

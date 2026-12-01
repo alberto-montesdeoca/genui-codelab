@@ -1,10 +1,14 @@
 import 'package:genui_api/genui_api.dart';
 
-/// The client for the backend at [baseUrl], which is empty when the build
-/// was started without `--dart-define=API_BASE_URL=<server url>`.
-AgentClient agentClientFor(String baseUrl) {
+/// Prompts and actions travel over [baseUrl], so it must be https unless
+/// [allowInsecure] is set, as in development.
+AgentClient agentClientFor(String baseUrl, {bool allowInsecure = false}) {
   if (baseUrl.isEmpty) {
     throw StateError('Missing --dart-define=API_BASE_URL=<server url>.');
   }
-  return AgentClient(baseUrl: Uri.parse(baseUrl));
+  final uri = Uri.parse(baseUrl);
+  if (!allowInsecure && uri.scheme != 'https') {
+    throw StateError('API_BASE_URL must be https, got $baseUrl.');
+  }
+  return AgentClient(baseUrl: uri);
 }

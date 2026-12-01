@@ -100,6 +100,50 @@ void main() {
       expect(find.text('Second'), findsOneWidget);
     });
 
+    testWidgets('ignores what arrives after Back', (tester) async {
+      final agent = FakeAgent(
+        answers: [
+          [textSurface('s2', 'Next answer')],
+        ],
+      );
+      final held = agent.hold();
+      await tester.pumpApp(A2UIGeneratorCanvass(client: agent.client));
+      await tester.enterText(find.byType(TextField), 'one');
+      await tester.tap(find.text('Send'));
+      await tester.pump();
+      held.emit([textSurface('s1', 'Early')]);
+      await tester.pump();
+      expect(find.text('Early'), findsOneWidget);
+
+      await tester.tap(find.byType(BackButton));
+      await tester.pump();
+      held
+        ..emit([textSurface('s1', 'Late')])
+        ..emit([const DoneEvent()]);
+      await held.end();
+      await tester.pumpAndSettle();
+      expect(find.text('Late'), findsNothing);
+
+      await send(tester, 'two');
+      expect(find.text('Next answer'), findsOneWidget);
+    });
+
+    testWidgets('stops painting when it is closed mid-answer', (tester) async {
+      final agent = FakeAgent();
+      final held = agent.hold();
+      await tester.pumpApp(A2UIGeneratorCanvass(client: agent.client));
+      await tester.enterText(find.byType(TextField), 'one');
+      await tester.tap(find.text('Send'));
+      await tester.pump();
+
+      await tester.pumpWidget(const SizedBox());
+      held.emit([textSurface('s1', 'Too late')]);
+      await held.end();
+      await tester.pumpAndSettle();
+
+      expect(tester.takeException(), isNull);
+    });
+
     testWidgets('ends the server session when it is closed', (tester) async {
       final agent = FakeAgent(
         answers: [

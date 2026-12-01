@@ -1,8 +1,8 @@
 import 'package:genui_api/src/agent_client.dart';
 import 'package:genui_api/src/agent_event.dart';
 
-/// A conversation with one agent. The server session starts with the first
-/// message and starts again if the server forgot it.
+/// A conversation with one agent. It starts with the first message, and
+/// starts again if the server forgot it.
 class AgentSession {
   new({required this.client, required this.agentId});
 
@@ -23,15 +23,13 @@ class AgentSession {
     if (id == null) return;
     try {
       await client.resetSession(id);
-    } on SessionNotFoundException {
-      _id = null;
-    } on AgentApiException {
-      // Most likely still answering: a new session starts clean anyway.
+    } on Object {
+      // Maybe still answering: a new session starts clean anyway.
       await close();
     }
   }
 
-  /// Ends the server session, if there is one. It does not close [client].
+  /// Ends the server session, if there is one.
   Future<void> close() async {
     final id = _id;
     _id = null;
@@ -39,7 +37,7 @@ class AgentSession {
     try {
       await client.deleteSession(id);
     } on Object {
-      // Nothing to recover: the server expires old sessions anyway.
+      // The server drops old sessions anyway.
     }
   }
 
@@ -48,13 +46,13 @@ class AgentSession {
   Stream<AgentEvent> _withSession(
     Stream<AgentEvent> Function(String id) call,
   ) async* {
-    // `await for`, not `yield*`: only it throws the stream's errors here.
+    // `await for`, not `yield*`: `yield*` would skip the catch below.
     try {
       await for (final event in call(await _ensure())) {
         yield event;
       }
     } on SessionNotFoundException {
-      // The history is lost with the old session; the conversation goes on.
+      // The history went with the old session.
       _id = null;
       yield* call(await _ensure());
     }

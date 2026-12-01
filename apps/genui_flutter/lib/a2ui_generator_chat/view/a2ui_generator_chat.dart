@@ -54,7 +54,6 @@ class _Turn {
   final List<Object> parts = []; // String | SurfaceModel
   String? error;
 
-  /// How many times the server retried the answer.
   int retries = 0;
 
   /// Forgets the answer so far. The surfaces already created go with the old
@@ -94,8 +93,7 @@ class _A2UIGeneratorChatState extends State<A2UIGeneratorChat> {
     });
   }
 
-  /// Shows the surfaces the turn's renderer creates, and sends the actions
-  /// of its components (a submitted form...) to the agent.
+  /// Shows the turn's surfaces and sends its components' actions.
   void _bind(_Turn turn) {
     turn.processor.model.onSurfaceCreated.subscribe((surface) {
       setState(() => turn.parts.add(surface));
