@@ -7,3 +7,4 @@ environment:
 
 workspace:
   - apps/genui_flutter
+  - packages/travel_catalog_api
