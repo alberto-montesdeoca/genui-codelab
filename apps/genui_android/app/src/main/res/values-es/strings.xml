@@ -11,4 +11,13 @@
     <string name="demo_travel_title">Reserva de viajes</string>
     <string name="demo_travel_subtitle">Un chat de reservas con nuestro propio sistema de diseño</string>
     <string name="hello_greeting">¡Hola %1$s! Aceptado: %2$s</string>
+    <string name="send">Enviar</string>
+    <string name="canvas_hint">Describe la interfaz que quieres</string>
+    <string name="canvas_result_title">Interfaz generada</string>
+    <string name="canvas_no_ui">Esta respuesta no incluye interfaz</string>
+    <string name="error_server">El servidor respondió con un error (%1$d)</string>
+    <string name="error_session_ended">Esta sesión terminó</string>
+    <string name="error_offline">No se puede conectar con el servidor</string>
+    <string name="error_unknown">Algo salió mal</string>
+    <string name="error_reported">%1$s: %2$s</string>
 </resources>

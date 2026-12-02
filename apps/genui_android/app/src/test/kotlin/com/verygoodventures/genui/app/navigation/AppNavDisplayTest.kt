@@ -40,7 +40,7 @@ class AppNavDisplayTest {
     fun `system back returns to the selector`() {
         show()
 
-        compose.onNodeWithText("Generator: canvas").performClick()
+        compose.onNodeWithText("Generator: chat").performClick()
         awaitText("Coming soon")
         compose.runOnUiThread { compose.activity.onBackPressedDispatcher.onBackPressed() }
 

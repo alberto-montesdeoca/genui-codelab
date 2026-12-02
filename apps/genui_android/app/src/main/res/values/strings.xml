@@ -12,4 +12,13 @@
     <string name="demo_travel_title">Travel booking</string>
     <string name="demo_travel_subtitle">A booking chat built with our own design system</string>
     <string name="hello_greeting">Hi %1$s! Accepted: %2$s</string>
+    <string name="send">Send</string>
+    <string name="canvas_hint">Describe the UI you want</string>
+    <string name="canvas_result_title">Generated UI</string>
+    <string name="canvas_no_ui">No UI in this answer</string>
+    <string name="error_server">The server answered with an error (%1$d)</string>
+    <string name="error_session_ended">This session ended</string>
+    <string name="error_offline">Can\'t reach the server</string>
+    <string name="error_unknown">Something went wrong</string>
+    <string name="error_reported">%1$s: %2$s</string>
 </resources>

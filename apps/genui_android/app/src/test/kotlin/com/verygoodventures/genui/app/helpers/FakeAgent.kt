@@ -15,10 +15,14 @@ import io.ktor.http.HttpMethod
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.content.TextContent
 import io.ktor.http.headersOf
+import io.ktor.utils.io.ByteChannel
+import io.ktor.utils.io.writeStringUtf8
 import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.atomic.AtomicInteger
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonObject
 
 /** A request the fake server received, with its decoded JSON body. */
 data class Received(val method: HttpMethod, val path: String, val body: JsonElement?)
@@ -33,13 +37,36 @@ class FakeAgent(answers: List<List<AgentEvent>> = emptyList()) {
 
     val received = CopyOnWriteArrayList<Received>()
 
+    private val held = ArrayDeque<Held>()
+
+    /** Thrown by the next message or action request, as a lost connection would. */
+    @Volatile
+    var failure: (() -> Throwable)? = null
+
+    /** While set, reset requests wait for it. */
+    @Volatile
+    var resetGate: CompletableDeferred<Unit>? = null
+
     val client = AgentClient("http://localhost:8080", HttpClient(MockEngine { request -> handle(request) }))
+
+    /** The next message or action streams what the test [Held.emit]s, until [Held.end]. */
+    fun hold(): Held = Held(ByteChannel()).also { synchronized(held) { held.addLast(it) } }
+
+    /** A streamed answer the test controls. */
+    class Held(internal val channel: ByteChannel) {
+        suspend fun emit(vararg events: AgentEvent) {
+            events.forEach { channel.writeStringUtf8(encodeNdjsonLine(it)) }
+            channel.flush()
+        }
+
+        suspend fun end() = channel.flushAndClose()
+    }
 
     val messages: List<Received> get() = received.filter { it.path.endsWith("/messages") }
 
     val actions: List<Received> get() = received.filter { it.path.endsWith("/actions") }
 
-    private fun MockRequestHandleScope.handle(request: HttpRequestData): HttpResponseData {
+    private suspend fun MockRequestHandleScope.handle(request: HttpRequestData): HttpResponseData {
         val text = (request.body as? TextContent)?.text.orEmpty()
         val path = request.url.encodedPath
         received += Received(request.method, path, text.takeIf { it.isNotEmpty() }?.let(Json::parseToJsonElement))
@@ -50,6 +77,15 @@ class FakeAgent(answers: List<List<AgentEvent>> = emptyList()) {
             )
 
             path.endsWith("/messages") || path.endsWith("/actions") -> {
+                failure?.let { throw it() }
+                val stream = synchronized(held) { held.removeFirstOrNull() }
+                if (stream != null) {
+                    return respond(
+                        stream.channel,
+                        HttpStatusCode.OK,
+                        headersOf(HttpHeaders.ContentType, "application/x-ndjson")
+                    )
+                }
                 val events = synchronized(answers) { answers.removeFirstOrNull() }.orEmpty()
                 respond(
                     events.joinToString("") { encodeNdjsonLine(it) },
@@ -58,7 +94,19 @@ class FakeAgent(answers: List<List<AgentEvent>> = emptyList()) {
                 )
             }
 
-            else -> respondError(HttpStatusCode.NoContent)
+            else -> {
+                resetGate?.await()
+                respondError(HttpStatusCode.NoContent)
+            }
         }
     }
 }
+
+/** The A2UI messages of a surface with one Text (protocol v0.9), as the agent would stream them. */
+fun textSurface(surfaceId: String, text: String): List<AgentEvent> = listOf(
+    """{"version":"v0.9","createSurface":{"surfaceId":"$surfaceId","catalogId":"$BASIC_CATALOG_ID"}}""",
+    """{"version":"v0.9","updateComponents":{"surfaceId":"$surfaceId","components":[
+        {"id":"root","component":"Text","text":"$text"}]}}"""
+).map { AgentEvent.A2ui(Json.parseToJsonElement(it) as JsonObject) }
+
+private const val BASIC_CATALOG_ID = "https://a2ui.org/specification/v0_9/catalogs/basic/catalog.json"
