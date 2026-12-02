@@ -24,14 +24,15 @@ class SessionBusyException implements Exception {
 class AgentService {
   new({
     required this.model,
-    AgentRegistry? registry,
-    AgentRegistry? registryV09,
+    Map<A2uiProtocolVersion, AgentRegistry>? registries,
     SessionStore? sessions,
     this.onModelError,
-  }) : registry = registry ?? AgentRegistry.standard(),
-       registryV09 =
-           registryV09 ??
-           AgentRegistry.standard(protocol: A2uiProtocolVersion.v0_9),
+  }) : registries =
+           registries ??
+           {
+             for (final protocol in servedProtocols)
+               protocol: AgentRegistry.standard(protocol: protocol),
+           },
        sessions = sessions ?? SessionStore();
 
   static const maxRetries = 3;
@@ -40,11 +41,14 @@ class AgentService {
 
   final ModelClient model;
 
-  /// The agents that speak protocol v1.0.
-  final AgentRegistry registry;
+  /// The protocols the server speaks.
+  static const List<A2uiProtocolVersion> servedProtocols = [
+    A2uiProtocolVersion.v1_0,
+    A2uiProtocolVersion.v0_9,
+  ];
 
-  /// The agents that speak protocol v0.9.
-  final AgentRegistry registryV09;
+  /// The agents of each protocol.
+  final Map<A2uiProtocolVersion, AgentRegistry> registries;
 
   final SessionStore sessions;
 
@@ -54,10 +58,7 @@ class AgentService {
     String agentId, {
     A2uiProtocolVersion protocol = A2uiProtocolVersion.v1_0,
   }) {
-    final agents = protocol == A2uiProtocolVersion.v1_0
-        ? registry
-        : registryV09;
-    final agent = agents[agentId];
+    final agent = registries[protocol]?[agentId];
     return agent == null ? null : sessions.create(agent);
   }
 
