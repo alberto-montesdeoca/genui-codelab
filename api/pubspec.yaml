@@ -13,7 +13,7 @@ dependencies:
   dart_frog: ^1.2.0
   dotenv: ^4.2.0
   genui_api: ^0.1.0
-  googleai_dart: ^13.1.0
+  googleai_dart: ^14.0.0
   travel_catalog_api: ^0.1.0
 
 dev_dependencies:
