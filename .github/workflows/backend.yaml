@@ -44,7 +44,7 @@ jobs:
           - package: packages/travel_catalog_api
     # The workspace includes the Flutter app, so even the Dart packages need
     # Flutter to resolve their dependencies.
-    uses: VeryGoodOpenSource/very_good_workflows/.github/workflows/flutter_package.yml@v1
+    uses: VeryGoodOpenSource/very_good_workflows/.github/workflows/flutter_package.yml@v2
     with:
       flutter_version: "3.47.x"
       run_bloc_lint: false
