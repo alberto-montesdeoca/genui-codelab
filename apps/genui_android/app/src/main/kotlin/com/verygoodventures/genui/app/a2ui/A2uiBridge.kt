@@ -25,6 +25,8 @@ import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.put
 
 private const val PROTOCOL_VERSION = "v0.9"
@@ -44,6 +46,7 @@ class A2uiBridge(
 ) {
     private val processor = A2uiMessageProcessor(catalogs = catalogs)
     private val parser = A2uiMessageParser()
+    private val guard = CycleGuard()
     private val scope = CoroutineScope(SupervisorJob() + dispatcher)
 
     @Volatile
@@ -65,7 +68,21 @@ class A2uiBridge(
 
     /** Applies one A2UI message; it never throws, and does nothing once the bridge is closed. */
     fun process(message: JsonObject) {
-        if (!closed) processor.processInput(parser, message.toString())
+        if (closed) return
+        val cycle = guard.check(message)
+        if (cycle == null) {
+            processor.processInput(parser, message.toString())
+        } else {
+            val surfaceId = message["updateComponents"]?.jsonObject?.get("surfaceId")?.jsonPrimitive?.content
+            onError(
+                A2uiClientErrorMessage(
+                    code = "VALIDATION_FAILED",
+                    surfaceId = surfaceId.orEmpty(),
+                    message = "Cyclic reference at component \"$cycle\".",
+                    context = mapOf("path" to "/components/$cycle")
+                )
+            )
+        }
     }
 
     /** Stops the processor, so late events from a cancelled answer are dropped. */

@@ -20,6 +20,8 @@ android {
         versionName = "1.0"
     }
 
+    androidResources.generateLocaleConfig = true
+
     buildFeatures {
         buildConfig = true
         compose = true
@@ -66,6 +68,7 @@ dependencies {
     implementation(libs.androidx.a2ui.model)
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.browser)
+    implementation(libs.androidx.compose.material.icons.core)
     implementation(libs.androidx.compose.material3)
     implementation(libs.androidx.compose.material3.a2ui)
     implementation(libs.androidx.compose.ui)

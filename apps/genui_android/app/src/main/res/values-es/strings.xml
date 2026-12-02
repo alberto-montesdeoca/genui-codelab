@@ -1,0 +1,14 @@
+<resources>
+    <string name="back">Atrás</string>
+    <string name="coming_soon">Próximamente</string>
+    <string name="demo_selector_title">Demos de A2UI</string>
+    <string name="demo_hello_title">Hola A2UI</string>
+    <string name="demo_hello_subtitle">Una superficie escrita a mano: un formulario renderizado desde mensajes</string>
+    <string name="demo_canvas_title">Generador: lienzo</string>
+    <string name="demo_canvas_subtitle">Gemini crea una interfaz a partir de un prompt, en streaming</string>
+    <string name="demo_chat_title">Generador: chat</string>
+    <string name="demo_chat_subtitle">Gemini responde cada mensaje con una interfaz nueva</string>
+    <string name="demo_travel_title">Reserva de viajes</string>
+    <string name="demo_travel_subtitle">Un chat de reservas con nuestro propio sistema de diseño</string>
+    <string name="hello_greeting">¡Hola %1$s! Aceptado: %2$s</string>
+</resources>
