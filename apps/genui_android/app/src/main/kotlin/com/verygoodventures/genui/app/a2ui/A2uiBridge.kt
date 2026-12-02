@@ -25,6 +25,7 @@ import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.put
@@ -73,7 +74,11 @@ class A2uiBridge(
         if (cycle == null) {
             processor.processInput(parser, message.toString())
         } else {
-            val surfaceId = message["updateComponents"]?.jsonObject?.get("surfaceId")?.jsonPrimitive?.content
+            val surfaceId = (
+                (message["updateComponents"] as? JsonObject)?.get(
+                    "surfaceId"
+                ) as? JsonPrimitive
+                )?.contentOrNull
             onError(
                 A2uiClientErrorMessage(
                     code = "VALIDATION_FAILED",

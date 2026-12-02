@@ -3,6 +3,8 @@ package com.verygoodventures.genui.agentapi
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.okhttp.OkHttp
 import io.ktor.client.plugins.HttpTimeout
+import io.ktor.client.plugins.HttpTimeoutConfig
+import io.ktor.client.plugins.timeout
 import io.ktor.client.request.delete
 import io.ktor.client.request.post
 import io.ktor.client.request.preparePost
@@ -65,9 +67,10 @@ class AgentClient(baseUrl: String, private val http: HttpClient = createHttpClie
         expectNoContent(http.delete(sessionUrl(sessionId)), sessionId)
     }
 
-    // No request timeout: an answer can take as long as the model needs.
+    // No socket timeout: the model can stay silent for longer than the limit of the short calls.
     private fun stream(sessionId: String, route: String, body: JsonObject): Flow<AgentEvent> = flow {
         http.preparePost(sessionUrl(sessionId, route)) {
+            timeout { socketTimeoutMillis = HttpTimeoutConfig.INFINITE_TIMEOUT_MS }
             contentType(ContentType.Application.Json)
             setBody(body.toString())
         }.execute { response ->

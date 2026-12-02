@@ -5,7 +5,6 @@ import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.contentOrNull
-import kotlinx.serialization.json.jsonObject
 
 /**
  * The renderer overflows the stack on a component that contains itself, so a cycle must never reach it. The
@@ -16,8 +15,8 @@ internal class CycleGuard {
 
     /** Returns the id of a component on a cycle if [message] would create one; otherwise records it. */
     fun check(message: JsonObject): String? {
-        message["deleteSurface"]?.jsonObject?.get("surfaceId")?.string()?.let { graphs.remove(it) }
-        val update = message["updateComponents"]?.jsonObject ?: return null
+        (message["deleteSurface"] as? JsonObject)?.get("surfaceId")?.string()?.let { graphs.remove(it) }
+        val update = message["updateComponents"] as? JsonObject ?: return null
         val surface = update["surfaceId"]?.string() ?: return null
         val components = (update["components"] as? JsonArray).orEmpty().mapNotNull { it as? JsonObject }
         val merged = graphs[surface].orEmpty().toMutableMap()
@@ -49,7 +48,11 @@ internal class CycleGuard {
     // `child`, `children`, `trigger` and `content` name other components; so does `child` of each tab.
     private fun references(component: JsonObject): List<String> = buildList {
         for (key in listOf("child", "trigger", "content")) component[key]?.string()?.let(::add)
-        (component["children"] as? JsonArray)?.forEach { it.string()?.let(::add) }
+        when (val children = component["children"]) {
+            is JsonArray -> children.forEach { it.string()?.let(::add) }
+            is JsonObject -> children["componentId"]?.string()?.let(::add)
+            else -> Unit
+        }
         (component["tabs"] as? JsonArray)?.forEach { tab -> (tab as? JsonObject)?.get("child")?.string()?.let(::add) }
     }
 

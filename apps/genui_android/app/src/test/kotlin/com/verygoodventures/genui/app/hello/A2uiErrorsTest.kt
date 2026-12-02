@@ -10,6 +10,8 @@ import androidx.compose.ui.test.junit4.v2.createComposeRule
 import com.verygoodventures.genui.app.a2ui.A2uiBridge
 import com.verygoodventures.genui.app.a2ui.UrlOpener
 import com.verygoodventures.genui.app.a2ui.basicCatalog
+import com.verygoodventures.genui.app.helpers.await
+import com.verygoodventures.genui.app.helpers.settle
 import java.util.concurrent.CopyOnWriteArrayList
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonObject
@@ -66,7 +68,8 @@ class A2uiErrorsTest {
             }
         }
         listOf(CREATE, update(components)).forEach { bridge.process(Json.parseToJsonElement(it).jsonObject) }
-        Thread.sleep(500)
+        await { bridge.surfaces.value.any { it.id == "test" } }
+        settle()
         compose.waitForIdle()
         return errors.toList()
     }
@@ -81,6 +84,12 @@ class A2uiErrorsTest {
     fun `cycle is reported and never rendered`() {
         assertEquals(listOf("VALIDATION_FAILED"), render(CYCLE))
         assertEquals(1, messages.count { it.startsWith("Cyclic reference at component") })
+    }
+
+    @Test
+    fun `a template that lists itself is a cycle`() {
+        val template = """{"id":"root","component":"List","children":{"componentId":"root","path":"/items"}}"""
+        assertEquals(listOf("VALIDATION_FAILED"), render(template))
     }
 
     @Test

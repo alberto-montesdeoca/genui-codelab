@@ -117,7 +117,9 @@ private fun rememberFollowLatest(listState: LazyListState, state: ChatState): Fo
             .filter { (scrolling, _) -> !scrolling }
             .collect { (_, atEnd) -> follow.value = atEnd }
     }
-    val signature = state.turns.sumOf { it.parts.size + 1 } + if (state.generating) 1 else 0
+    val signature = state.turns.sumOf { turn ->
+        turn.parts.sumOf { part -> if (part is ChatPart.Text) part.text.length + 1 else 1 } + 1
+    } + if (state.generating) 1 else 0
     LaunchedEffect(signature) {
         if (follow.value && listState.layoutInfo.totalItemsCount > 0) listState.scrollToEnd()
     }

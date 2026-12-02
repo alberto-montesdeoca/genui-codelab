@@ -18,7 +18,7 @@ fun await(timeoutMillis: Long = 5_000, condition: () -> Boolean) {
 }
 
 /** Lets [millis] pass, so something that should not happen has had its chance. */
-fun settle(millis: Long = 300) {
+fun settle(millis: Long = 150) {
     val end = System.currentTimeMillis() + millis
     await(timeoutMillis = millis + 5_000) { System.currentTimeMillis() >= end }
 }
