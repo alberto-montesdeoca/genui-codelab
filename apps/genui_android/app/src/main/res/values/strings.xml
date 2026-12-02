@@ -1,7 +1,6 @@
 <resources>
     <string name="app_name" translatable="false">GenUI Codelab</string>
     <string name="back">Back</string>
-    <string name="coming_soon">Coming soon</string>
     <string name="demo_selector_title">A2UI demos</string>
     <string name="demo_hello_title">Hello A2UI</string>
     <string name="demo_hello_subtitle">A hand-written surface: a form rendered from messages</string>
@@ -21,4 +20,11 @@
     <string name="error_offline">Can\'t reach the server</string>
     <string name="error_unknown">Something went wrong</string>
     <string name="error_reported">%1$s: %2$s</string>
+    <string name="chat_hint">Ask for a UI</string>
+    <string name="travel_hint">Where do you want to go?</string>
+    <string name="jump_to_latest">Jump to latest</string>
+    <plurals name="chat_retried">
+        <item quantity="one">Retried %d</item>
+        <item quantity="other">Retried %d</item>
+    </plurals>
 </resources>

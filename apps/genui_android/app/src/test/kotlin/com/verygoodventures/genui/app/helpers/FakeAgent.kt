@@ -49,6 +49,14 @@ class FakeAgent(answers: List<List<AgentEvent>> = emptyList()) {
 
     val client = AgentClient("http://localhost:8080", HttpClient(MockEngine { request -> handle(request) }))
 
+    @Volatile
+    private var forgotten = false
+
+    /** The server forgets the session: the next message or action gets a 404. */
+    fun forgetSession() {
+        forgotten = true
+    }
+
     /** The next message or action streams what the test [Held.emit]s, until [Held.end]. */
     fun hold(): Held = Held(ByteChannel()).also { synchronized(held) { held.addLast(it) } }
 
@@ -60,6 +68,9 @@ class FakeAgent(answers: List<List<AgentEvent>> = emptyList()) {
         }
 
         suspend fun end() = channel.flushAndClose()
+
+        /** Drops the connection mid-answer. */
+        fun fail(cause: Throwable) = channel.cancel(cause)
     }
 
     val messages: List<Received> get() = received.filter { it.path.endsWith("/messages") }
@@ -78,6 +89,10 @@ class FakeAgent(answers: List<List<AgentEvent>> = emptyList()) {
 
             path.endsWith("/messages") || path.endsWith("/actions") -> {
                 failure?.let { throw it() }
+                if (forgotten) {
+                    forgotten = false
+                    return respondError(HttpStatusCode.NotFound)
+                }
                 val stream = synchronized(held) { held.removeFirstOrNull() }
                 if (stream != null) {
                     return respond(
@@ -110,3 +125,19 @@ fun textSurface(surfaceId: String, text: String): List<AgentEvent> = listOf(
 ).map { AgentEvent.A2ui(Json.parseToJsonElement(it) as JsonObject) }
 
 private const val BASIC_CATALOG_ID = "https://a2ui.org/specification/v0_9/catalogs/basic/catalog.json"
+
+/** A surface with one Button that sends the action [action] with `{"picked":"one"}` as context (protocol v0.9). */
+fun buttonSurface(surfaceId: String, label: String, action: String): List<AgentEvent> = listOf(
+    """{"version":"v0.9","createSurface":{"surfaceId":"$surfaceId","catalogId":"$BASIC_CATALOG_ID"}}""",
+    """{"version":"v0.9","updateComponents":{"surfaceId":"$surfaceId","components":[
+        {"id":"root","component":"Button","child":"label","variant":"primary",
+         "action":{"event":{"name":"$action","context":{"picked":"one"}}}},
+        {"id":"label","component":"Text","text":"$label"}]}}"""
+).map { AgentEvent.A2ui(Json.parseToJsonElement(it) as JsonObject) }
+
+/** A surface with a travel `BookingConfirmation` (catalog `travel-booking/v1`, protocol v0.9). */
+fun confirmationSurface(surfaceId: String, title: String): List<AgentEvent> = listOf(
+    """{"version":"v0.9","createSurface":{"surfaceId":"$surfaceId","catalogId":"travel-booking/v1"}}""",
+    """{"version":"v0.9","updateComponents":{"surfaceId":"$surfaceId","components":[
+        {"id":"root","component":"BookingConfirmation","title":"$title","details":["Lisbon"],"reference":"TRV-1"}]}}"""
+).map { AgentEvent.A2ui(Json.parseToJsonElement(it) as JsonObject) }

@@ -39,7 +39,7 @@ class CoverageRule(val includes: List<String>, val minimum: Double)
 val coverageRules: Map<String, List<CoverageRule>> = mapOf(
     ":agent-api" to listOf(CoverageRule(listOf("*"), 1.0)),
     ":travel-catalog" to listOf(CoverageRule(listOf("*"), 0.8)),
-    ":app" to listOf(CoverageRule(listOf("*"), 0.0))
+    ":app" to listOf(CoverageRule(listOf("*"), 0.8))
 )
 
 // Variant whose unit tests feed the coverage gate; libraries use debug.

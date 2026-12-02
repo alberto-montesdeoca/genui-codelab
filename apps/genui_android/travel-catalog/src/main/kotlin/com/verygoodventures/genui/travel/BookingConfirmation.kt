@@ -50,11 +50,16 @@ internal class BookingConfirmation(private val tracker: ConfettiTracker) : A2uiC
     override fun A2uiComponentScope.Content(properties: A2uiComponentProperties, modifier: Modifier) {
         val scope = this
         val context = LocalContext.current
-        val celebrate = remember(scope) {
-            // Ask first: the tracker must see every confirmation, even when animations are off.
-            tracker.firstShow(scope) && animationsOn(context.contentResolver)
-        }
+        val titleText = properties.bind(title).orEmpty()
+        val lines = properties[details].orEmpty()
         val reference = properties.bind(reference).orEmpty()
+        val surfaceKey = LocalConfettiKey.current
+        // The same confirmation in the same surface keeps its key through recompositions and rotations.
+        val key: Any = if (surfaceKey == null) scope else listOf(surfaceKey, titleText, lines, reference)
+        val celebrate = remember(key) {
+            // Ask first: the tracker must see every confirmation, even when animations are off.
+            tracker.firstShow(key) && animationsOn(context.contentResolver)
+        }
         Box(modifier.fillMaxWidth()) {
             Card(Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -67,9 +72,9 @@ internal class BookingConfirmation(private val tracker: ConfettiTracker) : A2uiC
                             contentDescription = null,
                             tint = MaterialTheme.colorScheme.primary
                         )
-                        Text(properties.bind(title).orEmpty(), style = MaterialTheme.typography.titleMedium)
+                        Text(titleText, style = MaterialTheme.typography.titleMedium)
                     }
-                    for (line in properties[details].orEmpty()) Text(line)
+                    for (line in lines) Text(line)
                     if (reference.isNotEmpty()) {
                         Text(
                             stringResource(R.string.travel_reference, reference),

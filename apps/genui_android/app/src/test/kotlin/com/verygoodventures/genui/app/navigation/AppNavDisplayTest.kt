@@ -40,23 +40,11 @@ class AppNavDisplayTest {
     fun `system back returns to the selector`() {
         show()
 
-        compose.onNodeWithText("Generator: chat").performClick()
-        awaitText("Coming soon")
+        compose.onNodeWithText("Hello A2UI").performClick()
+        awaitText("Hello, A2UI!")
         compose.runOnUiThread { compose.activity.onBackPressedDispatcher.onBackPressed() }
 
         awaitText("A2UI demos")
-    }
-
-    @Test
-    fun `the other demos open their placeholder`() {
-        show()
-
-        listOf("Generator: chat", "Travel booking").forEach { title ->
-            compose.onNodeWithText(title).performClick()
-            awaitText("Coming soon")
-            compose.onNodeWithContentDescription("Back").performClick()
-            awaitText("A2UI demos")
-        }
     }
 
     private fun show() = compose.setContent { GenUiTheme { AppNavDisplay(UrlOpener { }) } }

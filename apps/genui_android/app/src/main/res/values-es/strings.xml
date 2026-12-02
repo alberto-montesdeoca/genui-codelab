@@ -1,6 +1,5 @@
 <resources>
     <string name="back">Atrás</string>
-    <string name="coming_soon">Próximamente</string>
     <string name="demo_selector_title">Demos de A2UI</string>
     <string name="demo_hello_title">Hola A2UI</string>
     <string name="demo_hello_subtitle">Una superficie escrita a mano: un formulario renderizado desde mensajes</string>
@@ -20,4 +19,12 @@
     <string name="error_offline">No se puede conectar con el servidor</string>
     <string name="error_unknown">Algo salió mal</string>
     <string name="error_reported">%1$s: %2$s</string>
+    <string name="chat_hint">Pide una interfaz</string>
+    <string name="travel_hint">¿A dónde quieres ir?</string>
+    <string name="jump_to_latest">Ir al último</string>
+    <plurals name="chat_retried">
+        <item quantity="one">Reintentado %d vez</item>
+        <item quantity="many">Reintentado %d veces</item>
+        <item quantity="other">Reintentado %d veces</item>
+    </plurals>
 </resources>
