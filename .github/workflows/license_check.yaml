@@ -26,7 +26,7 @@ on:
 
 jobs:
   license_check:
-    uses: VeryGoodOpenSource/very_good_workflows/.github/workflows/license_check.yml@v1
+    uses: VeryGoodOpenSource/very_good_workflows/.github/workflows/license_check.yml@v2
     with:
       flutter_version: "3.47.x"
       allowed: "MIT,BSD-3-Clause,BSD-3-Clause-HP,BSD-2-Clause,Apache-2.0,ISC"
