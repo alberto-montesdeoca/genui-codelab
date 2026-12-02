@@ -17,7 +17,7 @@ A native Kotlin and Jetpack Compose app at parity with [`apps/genui_flutter`](..
 
 ## Prerequisites
 
-- JDK 17 or newer and the Android SDK (platform 37). `local.properties` points at the SDK.
+- JDK 21 or newer (Robolectric needs it for platform 37) and the Android SDK (platform 37). `local.properties` points at the SDK.
 - The backend running: `cd api && dart_frog dev` with `GEMINI_API_KEY` in `api/.env`.
 
 ## Run it

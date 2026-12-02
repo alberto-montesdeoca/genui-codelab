@@ -17,6 +17,11 @@
   "useGitignore": true,
   "words": [
     "androidx",
+    "gradlew",
+    "verygoodventures",
+    "Papi",
+    "licence",
+    "Jetpack",
     "ktlint",
     "licensee",
     "jacoco",
