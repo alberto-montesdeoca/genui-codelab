@@ -11,6 +11,30 @@ final validChunks = [
   '</a2ui-json>',
 ];
 
+/// A valid answer for a v0.9 session: a small form, in three chunks.
+final List<String> validChunksV09 = [
+  'Here is a form.\n<a2ui-json>\n[{"version":"v0.9","createSurface":',
+  [
+    '{"surfaceId":"hello","catalogId":"${BasicCatalog.v0_9Id}"}},',
+    '{"version":"v0.9","updateDataModel":{"surfaceId":"hello",',
+    '"path":"/form","value":{"name":"","accepted":false}}},',
+    '{"version":"v0.9","updateComponents":{"surfaceId":"hello",',
+    '"components":[{"id":"root","component":"Column",',
+    '"children":["greeting","name","accepted","submit"]},',
+    '{"id":"greeting","component":"Text","text":"Hello, A2UI!"},',
+    '{"id":"name","component":"TextField","label":"Name",',
+    '"value":{"path":"/form/name"}},',
+    '{"id":"accepted","component":"CheckBox","label":"I accept",',
+    '"value":{"path":"/form/accepted"}},',
+    '{"id":"submit","component":"Button","child":"submit_label",',
+    '"variant":"primary","action":{"event":{"name":"submit",',
+    '"context":{"name":{"path":"/form/name"},',
+    '"accepted":{"path":"/form/accepted"}}}}},',
+    '{"id":"submit_label","component":"Text","text":"Submit"}]}}]\n',
+  ].join(),
+  '</a2ui-json>',
+];
+
 /// An answer the A2UI parser rejects.
 const bogusChunks = [
   '<a2ui-json>\n[{"version":"1.0","bogus":1}]\n</a2ui-json>',

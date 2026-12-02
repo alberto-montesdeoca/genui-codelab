@@ -1,3 +1,6 @@
+import 'dart:convert';
+import 'dart:io';
+
 import 'package:a2ui_core/a2ui_core.dart';
 import 'package:test/test.dart';
 import 'package:travel_catalog_api/travel_catalog_api.dart';
@@ -123,6 +126,117 @@ void main() {
       expect(
         (json['components']! as Map).keys,
         unorderedEquals(catalog.components.keys),
+      );
+    });
+  });
+
+  group('travelCatalogApi(protocol: v0_9)', () {
+    final v1 = travelCatalogApi();
+    final v09 = travelCatalogApi(protocol: A2uiProtocolVersion.v0_9);
+
+    Map<String, Object?> ownSchema(
+      Catalog<ComponentApi, FunctionApi> catalog,
+      String name,
+    ) => catalog.components[name]!.schema.value;
+
+    const ownNames = [
+      'OptionsCard',
+      'DatePicker',
+      'BookingForm',
+      'BookingConfirmation',
+    ];
+
+    test('keeps the id and targets protocol v0.9', () {
+      expect(v09.id, equals(travelCatalogId));
+      expect(v09.protocolVersion, equals(A2uiProtocolVersion.v0_9));
+    });
+
+    test('has the same component names as v1.0', () {
+      expect(v09.components.keys, unorderedEquals(v1.components.keys));
+    });
+
+    test('uses the v0.9 basic schemas for the basic components', () {
+      final basic = BasicCatalog.v0_9();
+      for (final name in ['Column', 'Row', 'Text', 'Button']) {
+        expect(
+          ownSchema(v09, name),
+          equals(basic.components[name]!.schema.value),
+          reason: 'schema of $name',
+        );
+      }
+    });
+
+    test('own components are assembled the way v0.9 writes them', () {
+      for (final name in ownNames) {
+        final schema = ownSchema(v09, name);
+        expect(schema['unevaluatedProperties'], isFalse, reason: name);
+        final allOf = (schema['allOf']! as List).cast<Map<String, Object?>>();
+        expect(
+          allOf.first[r'$ref'],
+          equals(
+            'https://a2ui.org/specification/v0_9/common_types.json'
+            r'#/$defs/ComponentCommon',
+          ),
+          reason: name,
+        );
+        expect(
+          allOf[1][r'$ref'],
+          equals(r'#/$defs/CatalogComponentCommon'),
+          reason: name,
+        );
+      }
+    });
+
+    test('own components keep the properties and requirements of v1.0', () {
+      for (final name in ownNames) {
+        final own09 = (ownSchema(v09, name)['allOf']! as List).last as Map;
+        final v1Schema = ownSchema(v1, name);
+        final v1Properties = {...(v1Schema['properties']! as Map)}
+          ..remove('weight');
+        expect(
+          (own09['properties']! as Map).keys,
+          unorderedEquals(v1Properties.keys),
+          reason: name,
+        );
+        expect(own09['required'], equals(v1Schema['required']), reason: name);
+      }
+    });
+
+    test('the wording says path, never @path or @call', () {
+      final json = jsonEncode(v09.toJson());
+      expect(json, isNot(contains('@path')));
+      expect(json, isNot(contains('@call')));
+      final properties =
+          ((ownSchema(v09, 'OptionsCard')['allOf']! as List).last
+                  as Map)['properties']!
+              as Map;
+      expect(
+        (properties['selected']! as Map)['description'],
+        contains('{"path": "/booking/flight"}'),
+      );
+    });
+
+    test('v1.0 is the default and keeps its @path wording', () {
+      expect(v1.protocolVersion, equals(A2uiProtocolVersion.v1_0));
+      expect(jsonEncode(v1.toJson()), contains('@path'));
+    });
+
+    test('equals the catalog the Android tests read', () {
+      final file = File(
+        '../../apps/genui_android/travel-catalog/src/test/resources/'
+        'travel_catalog_v0_9.json',
+      );
+      final json = const JsonEncoder.withIndent('  ').convert(v09.toJson());
+      final expected = '$json\n';
+      if (Platform.environment['UPDATE_ANDROID_FIXTURES'] == '1') {
+        file
+          ..createSync(recursive: true)
+          ..writeAsStringSync(expected);
+      }
+      expect(
+        file.readAsStringSync(),
+        equals(expected),
+        reason: 'Regenerate it with UPDATE_ANDROID_FIXTURES=1 and the tests.',
       );
     });
   });

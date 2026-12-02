@@ -338,6 +338,122 @@ void main() {
     });
   });
 
+  group('protocol v0.9', () {
+    const v09 = A2uiProtocolVersion.v0_9;
+
+    Map<String, Object?> action({String version = 'v0.9'}) => ActionMessage(
+      version: version,
+      action: A2uiRendererAction(
+        name: 'submit',
+        surfaceId: 'hello',
+        sourceComponentId: 'submit',
+        timestamp: DateTime.utc(2026),
+        context: {'name': 'Ada'},
+      ),
+    ).toJson().cast<String, Object?>();
+
+    test('creates sessions on the v0.9 registry only when asked', () {
+      expect(
+        service.createSession(chatAgentId, protocol: v09)!.agent.protocol,
+        equals(v09),
+      );
+      expect(
+        service.createSession(chatAgentId)!.agent.protocol,
+        equals(A2uiProtocolVersion.v1_0),
+      );
+      expect(service.createSession('nope', protocol: v09), isNull);
+    });
+
+    test('streams a2ui events that declare version v0.9', () async {
+      final session = service.createSession(uiGeneratorAgentId, protocol: v09)!;
+      answerWith(model, [validChunksV09]);
+      final events = await run(service.send(session, 'a form'));
+      expect(kinds(events), equals(['text', 'a2ui', 'a2ui', 'a2ui', 'done']));
+      for (final event in events.whereType<A2uiEvent>()) {
+        expect(event.message['version'], equals('v0.9'));
+      }
+    });
+
+    test('reports a v1.0 answer as an error on a v0.9 session', () async {
+      final session = service.createSession(uiGeneratorAgentId, protocol: v09)!;
+      answerWith(model, [validChunks]);
+      final events = await run(service.send(session, 'a form'));
+      expect(kinds(events), contains('error'));
+    });
+
+    test('sends a v0.9 action to the model as text', () async {
+      final session = service.createSession(chatAgentId, protocol: v09)!;
+      answerWith(model, [validChunksV09]);
+      final events = await run(service.handleAction(session, action()));
+      expect(kinds(events), equals(['text', 'a2ui', 'a2ui', 'a2ui', 'done']));
+      expect(historiesOf(model).single, [
+        (
+          fromUser: true,
+          text:
+              'Action "submit" from surface hello: '
+              '${jsonEncode({'name': 'Ada'})}',
+        ),
+      ]);
+    });
+
+    test('also takes a v0.9.1 action', () async {
+      final session = service.createSession(chatAgentId, protocol: v09)!;
+      answerWith(model, [validChunksV09]);
+      final events = await run(
+        service.handleAction(session, action(version: 'v0.9.1')),
+      );
+      expect(kinds(events).last, equals('done'));
+      expect(kinds(events), contains('a2ui'));
+    });
+
+    test('rejects a v1.0 action without asking the model', () async {
+      final session = service.createSession(chatAgentId, protocol: v09)!;
+      final events = await run(
+        service.handleAction(session, action(version: '1.0')),
+      );
+      expect(kinds(events), equals(['error', 'done']));
+      expect((events.first as ErrorEvent).code, equals('VALIDATION_FAILED'));
+      verifyNever(
+        () => model.generate(
+          systemPrompt: any(named: 'systemPrompt'),
+          history: any(named: 'history'),
+        ),
+      );
+    });
+
+    test('rejects a v0.9 action on a v1.0 session', () async {
+      final session = service.createSession(chatAgentId)!;
+      final events = await run(service.handleAction(session, action()));
+      expect(kinds(events), equals(['error', 'done']));
+    });
+
+    test('reports a malformed action', () async {
+      final session = service.createSession(chatAgentId, protocol: v09)!;
+      final events = await run(
+        service.handleAction(session, {'version': 'v0.9', 'action': 5}),
+      );
+      expect(kinds(events), equals(['error', 'done']));
+      expect((events.first as ErrorEvent).code, equals('VALIDATION_FAILED'));
+    });
+
+    test('reports an envelope that is not an action', () async {
+      final session = service.createSession(chatAgentId, protocol: v09)!;
+      final events = await run(
+        service.handleAction(session, {
+          'version': 'v0.9',
+          'error': {
+            'code': 'VALIDATION_FAILED',
+            'surfaceId': 'hello',
+            'path': '/components/root',
+            'message': 'Bad component.',
+          },
+        }),
+      );
+      expect(kinds(events), equals(['error', 'done']));
+      expect((events.first as ErrorEvent).code, equals('UNSUPPORTED_MESSAGE'));
+    });
+  });
+
   group('sessions', () {
     test('creates a session of a known agent only', () {
       expect(service.createSession(travelAgentId)!.agent.id, 'travel');

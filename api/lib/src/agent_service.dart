@@ -22,13 +22,8 @@ class SessionBusyException implements Exception {
 /// Runs an agent's turns and streams the model's answers as [AgentEvent]s.
 /// It owns the sessions, so routes only talk to it.
 class AgentService {
-  new({
-    required this.model,
-    AgentRegistry? registry,
-    SessionStore? sessions,
-    this.onModelError,
-  }) : registry = registry ?? AgentRegistry.standard(),
-       sessions = sessions ?? SessionStore();
+  new({required this.model, SessionStore? sessions, this.onModelError})
+    : sessions = sessions ?? SessionStore();
 
   static const maxRetries = 3;
 
@@ -36,14 +31,15 @@ class AgentService {
 
   final ModelClient model;
 
-  final AgentRegistry registry;
-
   final SessionStore sessions;
 
   final void Function(Object error, StackTrace stackTrace)? onModelError;
 
-  Session? createSession(String agentId) {
-    final agent = registry[agentId];
+  Session? createSession(
+    String agentId, {
+    A2uiProtocolVersion protocol = A2uiProtocolVersion.v1_0,
+  }) {
+    final agent = AgentRegistry.standard(protocol: protocol)[agentId];
     return agent == null ? null : sessions.create(agent);
   }
 
@@ -104,19 +100,10 @@ class AgentService {
     Session session,
     Map<String, Object?> message,
   ) async* {
-    ActionMessage? action;
-    final processor = RendererToAgentMessageProcessor(
-      catalogs: [session.agent.catalog],
-      // Returning `false` leaves the action to the model.
-      // ignore: void_checks
-      onAction: (received) {
-        action = received;
-        return false;
-      },
-    );
-    final ProcessResult result;
+    final ({bool handled, A2uiRendererAction? action, List<A2uiEvent> replies})
+    read;
     try {
-      result = await processor.processMessage(message);
+      read = await _readAction(session, message);
     } on A2uiError catch (e) {
       yield ErrorEvent(code: e.code, message: e.message);
       yield const DoneEvent();
@@ -129,15 +116,13 @@ class AgentService {
       yield const DoneEvent();
       return;
     }
-    if (result.handled) {
-      for (final reply in result.replies) {
-        yield A2uiEvent(reply.toJson());
-      }
+    if (read.handled) {
+      yield* Stream.fromIterable(read.replies);
       yield const DoneEvent();
       return;
     }
-    final received = action;
-    if (received == null) {
+    final action = read.action;
+    if (action == null) {
       yield const ErrorEvent(
         code: 'UNSUPPORTED_MESSAGE',
         message: 'The server does not handle this message.',
@@ -145,13 +130,54 @@ class AgentService {
       yield const DoneEvent();
       return;
     }
-    final a = received.action;
-    yield* _answer(
-      session,
-      'Action "${a.name}" from surface ${a.surfaceId}: '
-      '${jsonEncode(a.context)}',
+    yield* _forward(session, action);
+  }
+
+  /// A v1.0 session reads the message with the processor of `a2ui_agent`. It
+  /// only reads v1.0, so a v0.9 session parses the envelope itself, and only
+  /// its `action` reaches the model.
+  Future<({bool handled, A2uiRendererAction? action, List<A2uiEvent> replies})>
+  _readAction(Session session, Map<String, Object?> message) async {
+    if (session.agent.protocol.isAtLeast(A2uiProtocolVersion.v1_0)) {
+      ActionMessage? action;
+      final processor = RendererToAgentMessageProcessor(
+        catalogs: [session.agent.catalog],
+        // Returning `false` leaves the action to the model.
+        // ignore: void_checks
+        onAction: (received) {
+          action = received;
+          return false;
+        },
+      );
+      final result = await processor.processMessage(message);
+      return (
+        handled: result.handled,
+        action: action?.action,
+        replies: [
+          for (final reply in result.replies) A2uiEvent(reply.toJson()),
+        ],
+      );
+    }
+    final parsed = RendererToAgentMessage.fromJson(message);
+    if (A2uiProtocolVersion.parse(parsed.version)
+        .isAtLeast(A2uiProtocolVersion.v1_0)) {
+      throw A2uiValidationError(
+        'A v0.9 session takes v0.9 messages, got version '
+        "'${parsed.version}'.",
+      );
+    }
+    return (
+      handled: false,
+      action: parsed is ActionMessage ? parsed.action : null,
+      replies: const <A2uiEvent>[],
     );
   }
+
+  Stream<AgentEvent> _forward(Session session, A2uiRendererAction a) => _answer(
+    session,
+    'Action "${a.name}" from surface ${a.surfaceId}: '
+    '${jsonEncode(a.context)}',
+  );
 
   Stream<AgentEvent> _canvasTurn(Session session, String text) async* {
     final reader = session.agent.processor.openStream(

@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="travel_select_date">Selecciona una fecha</string>
+    <string name="travel_ok">Aceptar</string>
+    <string name="travel_cancel">Cancelar</string>
+    <string name="travel_full_name">Nombre completo</string>
+    <string name="travel_email">Correo electrónico</string>
+    <string name="travel_travelers">Viajeros</string>
+    <string name="travel_reference">Referencia: %1$s</string>
+</resources>

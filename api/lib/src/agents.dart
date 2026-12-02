@@ -30,6 +30,10 @@ class AgentDefinition {
 
   final CatalogApi catalog;
 
+  /// The protocol this agent speaks, the one of its catalog.
+  A2uiProtocolVersion get protocol =>
+      catalog.protocolVersion ?? A2uiProtocolVersion.v1_0;
+
   final A2uiRequestProcessor processor;
 
   final String _role;
@@ -37,12 +41,21 @@ class AgentDefinition {
   late final String systemPrompt = '$_role\n\n${processor.promptSnippet}';
 }
 
+/// The protocols a session can ask for, by the value clients send.
+const Map<String, A2uiProtocolVersion> sessionProtocols = {
+  '1.0': A2uiProtocolVersion.v1_0,
+  '0.9': A2uiProtocolVersion.v0_9,
+};
+
 class AgentRegistry {
   new(Iterable<AgentDefinition> agents)
     : _agents = {for (final agent in agents) agent.id: agent};
 
-  factory standard() {
-    final basic = BasicCatalog.v1_0();
+  /// The three agents of the codelab, speaking [protocol]: v1.0 or v0.9.
+  factory standard({A2uiProtocolVersion protocol = A2uiProtocolVersion.v1_0}) {
+    final basic = protocol == A2uiProtocolVersion.v1_0
+        ? BasicCatalog.v1_0()
+        : BasicCatalog.v0_9();
     return AgentRegistry([
       AgentDefinition(
         id: uiGeneratorAgentId,
@@ -64,7 +77,7 @@ class AgentRegistry {
       AgentDefinition(
         id: travelAgentId,
         mode: AgentMode.chat,
-        catalog: travelCatalogApi(),
+        catalog: travelCatalogApi(protocol: protocol),
         role:
             'You are a travel booking assistant. Guide the user one step at '
             'a time: destination, dates, passenger details, confirmation. '

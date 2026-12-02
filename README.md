@@ -15,6 +15,7 @@ A Very Good Project created by Very Good CLI.
 The repository is a pub workspace:
 
 - `apps/genui_flutter`: the Flutter app. Paths such as `lib/` and `ios/` in the sections below are relative to that folder.
+- `apps/genui_android`: the native Android app (Kotlin, Compose, `androidx.a2ui`). See [apps/genui_android/README.md](apps/genui_android/README.md).
 - `api`: the Dart Frog backend that calls Gemini and streams the answers. See [api/README.md](api/README.md).
 - `packages/genui_api`: the events and HTTP client shared by the app and the backend.
 - `packages/travel_catalog_api`: the travel catalog schemas shared by both.

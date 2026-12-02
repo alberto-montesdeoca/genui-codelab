@@ -1,0 +1,63 @@
+name: android
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - "apps/genui_android/**"
+      - ".github/workflows/android.yaml"
+  pull_request:
+    branches:
+      - main
+    paths:
+      - "apps/genui_android/**"
+      - ".github/workflows/android.yaml"
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: apps/genui_android
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - uses: gradle/actions/setup-gradle@v6
+
+      - name: Format, lint, test and check licenses
+        run: >
+          ./gradlew
+          spotlessCheck
+          :app:lintDevelopmentDebug
+          :travel-catalog:lintDebug
+          :agent-api:test
+          :travel-catalog:testDebugUnitTest
+          :app:testDevelopmentDebugUnitTest
+          jacocoTestCoverageVerification
+          licensee
+
+      - name: Assemble every flavor
+        run: ./gradlew assembleDevelopmentDebug assembleStagingDebug assembleProductionDebug
+
+      - name: Upload lint and test reports
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: reports
+          path: |
+            apps/genui_android/**/build/reports/
+            apps/genui_android/**/build/test-results/
