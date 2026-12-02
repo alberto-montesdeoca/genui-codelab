@@ -1,6 +1,5 @@
 import 'dart:convert';
 
-import 'package:a2ui_core/a2ui_core.dart';
 import 'package:api/api.dart';
 import 'package:dart_frog/dart_frog.dart';
 import 'package:genui_api/genui_api.dart';
@@ -32,10 +31,8 @@ class Harness {
 
   SessionStore get store => service.sessions;
 
-  Session newSession([
-    String agentId = chatAgentId,
-    A2uiProtocolVersion protocol = A2uiProtocolVersion.v1_0,
-  ]) => service.createSession(agentId, protocol: protocol)!;
+  Session newSession([String agentId = chatAgentId]) =>
+      service.createSession(agentId)!;
 }
 
 Future<List<AgentEvent>> eventsOf(Response response) =>
