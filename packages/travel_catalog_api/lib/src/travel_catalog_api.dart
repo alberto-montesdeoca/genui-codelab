@@ -19,15 +19,9 @@ enum _Dialect {
 
   new(this.protocol, this.binding, this._commonTypes);
 
-  static _Dialect of(A2uiProtocolVersion protocol) => switch (protocol) {
-    A2uiProtocolVersion.v1_0 => v1_0,
-    A2uiProtocolVersion.v0_9 => v0_9,
-    A2uiProtocolVersion.v0_9_1 => throw ArgumentError.value(
-      protocol,
-      'protocol',
-      'Use v0_9: v0.9.1 shares its schemas.',
-    ),
-  };
+  /// v0.9.1 shares the schemas of v0.9.
+  static _Dialect of(A2uiProtocolVersion protocol) =>
+      protocol == A2uiProtocolVersion.v1_0 ? v1_0 : v0_9;
 
   final A2uiProtocolVersion protocol;
 

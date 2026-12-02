@@ -100,23 +100,10 @@ class AgentService {
     Session session,
     Map<String, Object?> message,
   ) async* {
-    if (!session.agent.protocol.isAtLeast(A2uiProtocolVersion.v1_0)) {
-      yield* _legacyAction(session, message);
-      return;
-    }
-    ActionMessage? action;
-    final processor = RendererToAgentMessageProcessor(
-      catalogs: [session.agent.catalog],
-      // Returning `false` leaves the action to the model.
-      // ignore: void_checks
-      onAction: (received) {
-        action = received;
-        return false;
-      },
-    );
-    final ProcessResult result;
+    final ({bool handled, A2uiRendererAction? action, List<A2uiEvent> replies})
+    read;
     try {
-      result = await processor.processMessage(message);
+      read = await _readAction(session, message);
     } on A2uiError catch (e) {
       yield ErrorEvent(code: e.code, message: e.message);
       yield const DoneEvent();
@@ -129,15 +116,13 @@ class AgentService {
       yield const DoneEvent();
       return;
     }
-    if (result.handled) {
-      for (final reply in result.replies) {
-        yield A2uiEvent(reply.toJson());
-      }
+    if (read.handled) {
+      yield* Stream.fromIterable(read.replies);
       yield const DoneEvent();
       return;
     }
-    final received = action;
-    if (received == null) {
+    final action = read.action;
+    if (action == null) {
       yield const ErrorEvent(
         code: 'UNSUPPORTED_MESSAGE',
         message: 'The server does not handle this message.',
@@ -145,46 +130,47 @@ class AgentService {
       yield const DoneEvent();
       return;
     }
-    yield* _forward(session, received.action);
+    yield* _forward(session, action);
   }
 
-  /// A v0.9 session: the processor of `a2ui_agent` only reads v1.0, so the
-  /// envelope is parsed here, and only its `action` reaches the model.
-  Stream<AgentEvent> _legacyAction(
-    Session session,
-    Map<String, Object?> message,
-  ) async* {
-    final RendererToAgentMessage parsed;
-    try {
-      parsed = RendererToAgentMessage.fromJson(message);
-      if (A2uiProtocolVersion.parse(parsed.version)
-          .isAtLeast(A2uiProtocolVersion.v1_0)) {
-        throw A2uiValidationError(
-          'A v0.9 session takes v0.9 messages, got version '
-          "'${parsed.version}'.",
-        );
-      }
-    } on A2uiError catch (e) {
-      yield ErrorEvent(code: e.code, message: e.message);
-      yield const DoneEvent();
-      return;
-    } on Object {
-      yield const ErrorEvent(
-        code: 'INVALID_MESSAGE',
-        message: 'The body is not a valid renderer message.',
+  /// A v1.0 session reads the message with the processor of `a2ui_agent`. It
+  /// only reads v1.0, so a v0.9 session parses the envelope itself, and only
+  /// its `action` reaches the model.
+  Future<({bool handled, A2uiRendererAction? action, List<A2uiEvent> replies})>
+  _readAction(Session session, Map<String, Object?> message) async {
+    if (session.agent.protocol.isAtLeast(A2uiProtocolVersion.v1_0)) {
+      ActionMessage? action;
+      final processor = RendererToAgentMessageProcessor(
+        catalogs: [session.agent.catalog],
+        // Returning `false` leaves the action to the model.
+        // ignore: void_checks
+        onAction: (received) {
+          action = received;
+          return false;
+        },
       );
-      yield const DoneEvent();
-      return;
-    }
-    if (parsed is! ActionMessage) {
-      yield const ErrorEvent(
-        code: 'UNSUPPORTED_MESSAGE',
-        message: 'The server does not handle this message.',
+      final result = await processor.processMessage(message);
+      return (
+        handled: result.handled,
+        action: action?.action,
+        replies: [
+          for (final reply in result.replies) A2uiEvent(reply.toJson()),
+        ],
       );
-      yield const DoneEvent();
-      return;
     }
-    yield* _forward(session, parsed.action);
+    final parsed = RendererToAgentMessage.fromJson(message);
+    if (A2uiProtocolVersion.parse(parsed.version)
+        .isAtLeast(A2uiProtocolVersion.v1_0)) {
+      throw A2uiValidationError(
+        'A v0.9 session takes v0.9 messages, got version '
+        "'${parsed.version}'.",
+      );
+    }
+    return (
+      handled: false,
+      action: parsed is ActionMessage ? parsed.action : null,
+      replies: const <A2uiEvent>[],
+    );
   }
 
   Stream<AgentEvent> _forward(Session session, A2uiRendererAction a) => _answer(

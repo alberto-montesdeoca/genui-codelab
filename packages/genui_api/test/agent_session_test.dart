@@ -7,7 +7,6 @@ import 'package:test/test.dart';
 
 void main() {
   late List<String> calls;
-  late List<Object?> createBodies;
   late Set<String> knownSessions;
   late int created;
   late int resetStatus;
@@ -18,18 +17,16 @@ void main() {
 
   setUp(() {
     calls = [];
-    createBodies = [];
     knownSessions = {};
     created = 0;
     resetStatus = 204;
     final client = AgentClient(
       baseUrl: Uri.parse('http://localhost:8080'),
       httpClient: MockClient.streaming((request, body) async {
-        final sent = utf8.decode(await body.expand((c) => c).toList());
+        await body.drain<void>();
         final path = request.url.path;
         calls.add('${request.method} $path');
         if (path == '/v1/sessions') {
-          createBodies.add(jsonDecode(sent));
           final id = 's${created += 1}';
           knownSessions.add(id);
           return text('{"sessionId":"$id"}', 201);
@@ -145,39 +142,6 @@ void main() {
       agentId: 'chat',
     );
     expect(lost.send('hi').toList(), throwsA(isA<SessionNotFoundException>()));
-  });
-
-  test('asks for its protocol on every session it creates', () async {
-    final v09 = AgentSession(
-      client: AgentClient(
-        baseUrl: Uri.parse('http://localhost:8080'),
-        httpClient: MockClient.streaming((request, body) async {
-          final sent = utf8.decode(await body.expand((c) => c).toList());
-          if (request.url.path == '/v1/sessions') {
-            createBodies.add(jsonDecode(sent));
-            return text('{"sessionId":"s${createBodies.length}"}', 201);
-          }
-          // The first session is forgotten, so the retry creates another.
-          return request.url.path.contains('/s1/')
-              ? text('', 404)
-              : text(encodeNdjsonLine(const DoneEvent()), 200);
-        }),
-      ),
-      agentId: 'travel',
-      protocol: '0.9',
-    );
-    await v09.send('hi').toList();
-    expect(createBodies, [
-      {'agentId': 'travel', 'protocol': '0.9'},
-      {'agentId': 'travel', 'protocol': '0.9'},
-    ]);
-  });
-
-  test('sends no protocol when it has none', () async {
-    await session.send('one').toList();
-    expect(createBodies, [
-      {'agentId': 'chat'},
-    ]);
   });
 
   test('closing before any message does nothing', () async {

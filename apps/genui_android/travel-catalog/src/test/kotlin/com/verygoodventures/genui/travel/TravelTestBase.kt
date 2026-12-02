@@ -10,6 +10,7 @@ import androidx.a2ui.model.protocol.A2uiClientToServerMessage
 import androidx.compose.foundation.layout.Column
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.a2ui.A2uiSurface
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -29,7 +30,7 @@ import org.junit.Rule
 class RecordingTracker : ConfettiTracker {
     val seen = mutableListOf<Any>()
 
-    override fun firstShow(instance: Any): Boolean = seen.none { it === instance }.also { if (it) seen += instance }
+    override fun firstShow(instance: Any): Boolean = seen.none { it == instance }.also { if (it) seen += instance }
 }
 
 /** Mounts the travel catalog on the real processor and records what the surface sends back. */
@@ -53,7 +54,11 @@ abstract class TravelTestBase {
             val surfaces by processor.activeSurfaces.collectAsState()
             MaterialTheme {
                 Column {
-                    surfaces.forEach { surface -> key(surface.id) { A2uiSurface(surface) } }
+                    surfaces.forEach { surface ->
+                        key(surface.id) {
+                            CompositionLocalProvider(LocalConfettiKey provides surface.id) { A2uiSurface(surface) }
+                        }
+                    }
                 }
             }
         }

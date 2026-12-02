@@ -32,15 +32,8 @@ spotless {
 
 val jacocoVersion = libs.versions.jacoco.get()
 
-// Minimum line coverage per module, as a list of (class name filter, ratio).
-// Each phase raises the gate of the module it fills.
-class CoverageRule(val includes: List<String>, val minimum: Double)
-
-val coverageRules: Map<String, List<CoverageRule>> = mapOf(
-    ":agent-api" to listOf(CoverageRule(listOf("*"), 1.0)),
-    ":travel-catalog" to listOf(CoverageRule(listOf("*"), 0.8)),
-    ":app" to listOf(CoverageRule(listOf("*"), 0.8))
-)
+// Minimum line coverage per module.
+val coverageMinimums = mapOf(":agent-api" to 1.0, ":travel-catalog" to 0.8, ":app" to 0.8)
 
 // Variant whose unit tests feed the coverage gate; libraries use debug.
 val coverageVariants = mapOf(":app" to "developmentDebug")
@@ -71,14 +64,11 @@ fun Project.registerCoverageVerification(classDirectories: FileCollection, execu
         this.classDirectories.setFrom(classDirectories.asFileTree.matching { exclude(coverageExcludes) })
         this.executionData.setFrom(executionData)
         violationRules {
-            for (rule in coverageRules.getValue(modulePath)) {
-                rule {
-                    includes = rule.includes
-                    limit {
-                        counter = "LINE"
-                        value = "COVEREDRATIO"
-                        minimum = rule.minimum.toBigDecimal()
-                    }
+            rule {
+                limit {
+                    counter = "LINE"
+                    value = "COVEREDRATIO"
+                    minimum = coverageMinimums.getValue(modulePath).toBigDecimal()
                 }
             }
         }

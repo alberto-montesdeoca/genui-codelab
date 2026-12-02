@@ -48,14 +48,13 @@ internal class BookingConfirmation(private val tracker: ConfettiTracker) : A2uiC
 
     @Composable
     override fun A2uiComponentScope.Content(properties: A2uiComponentProperties, modifier: Modifier) {
-        val scope = this
         val context = LocalContext.current
         val titleText = properties.bind(title).orEmpty()
         val lines = properties[details].orEmpty()
         val reference = properties.bind(reference).orEmpty()
         val surfaceKey = LocalConfettiKey.current
         // The same confirmation in the same surface keeps its key through recompositions and rotations.
-        val key: Any = if (surfaceKey == null) scope else listOf(surfaceKey, titleText, lines, reference)
+        val key = listOf(surfaceKey, titleText, lines, reference)
         val celebrate = remember(key) {
             // Ask first: the tracker must see every confirmation, even when animations are off.
             tracker.firstShow(key) && animationsOn(context.contentResolver)

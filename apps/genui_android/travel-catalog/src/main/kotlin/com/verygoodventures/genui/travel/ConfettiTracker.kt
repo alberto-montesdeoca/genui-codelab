@@ -14,6 +14,6 @@ fun interface ConfettiTracker {
 /**
  * Names the surface a confirmation is drawn in, for example turn and surface id. The component scope changes with every
  * composition, so a rotation would throw the confetti again; with this key the tracker recognizes the same
- * confirmation. Without a key the scope is used.
+ * confirmation. The host must provide it.
  */
-val LocalConfettiKey = compositionLocalOf<Any?> { null }
+val LocalConfettiKey = compositionLocalOf<Any> { error("LocalConfettiKey is not provided") }

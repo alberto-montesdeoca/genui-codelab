@@ -1,7 +1,6 @@
 package com.verygoodventures.genui.app.navigation
 
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Modifier
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDecorator
 import androidx.navigation3.runtime.NavKey
@@ -19,12 +18,11 @@ import com.verygoodventures.genui.app.hello.HelloA2uiScreen
 import com.verygoodventures.genui.app.travel.TravelBookingScreen
 
 @Composable
-fun AppNavDisplay(urlOpener: UrlOpener, modifier: Modifier = Modifier) {
+fun AppNavDisplay(urlOpener: UrlOpener) {
     val backStack = rememberNavBackStack(DemoSelector)
     val back: () -> Unit = { backStack.removeLastOrNull() }
     NavDisplay(
         backStack = backStack,
-        modifier = modifier,
         onBack = back,
         entryDecorators = listOf(
             rememberSaveableStateHolderNavEntryDecorator(),

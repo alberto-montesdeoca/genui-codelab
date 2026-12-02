@@ -1,6 +1,5 @@
 import 'dart:io';
 
-import 'package:a2ui_core/a2ui_core.dart';
 import 'package:api/api.dart';
 import 'package:dart_frog/dart_frog.dart';
 
@@ -10,13 +9,11 @@ Future<Response> onRequest(RequestContext context) async {
   }
   final body = await readJsonObject(context.request);
   final agentId = body?['agentId'];
-  final wire = body?['protocol'];
   // Missing means v1.0; anything but a known string is a mistake.
-  final protocol = body == null || !body.containsKey('protocol')
-      ? A2uiProtocolVersion.v1_0
-      : wire is String
-      ? sessionProtocols[wire]
-      : null;
+  final wire = body?.containsKey('protocol') ?? false
+      ? body!['protocol']
+      : '1.0';
+  final protocol = sessionProtocols[wire];
   if (protocol == null) {
     return Response.json(
       statusCode: HttpStatus.badRequest,

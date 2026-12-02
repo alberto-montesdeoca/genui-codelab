@@ -22,26 +22,17 @@ class AgentClientTest {
     fun `creates a session of an agent`() = runTest {
         mock.answerAlways(response(201, """{"sessionId":"abc"}"""))
 
-        assertEquals("abc", mock.client().createSession("travel"))
+        assertEquals("abc", mock.client().createSession("travel", "0.9"))
 
         val request = mock.server.takeRequest()
         assertEquals("POST", request.method)
         assertEquals("/v1/sessions", request.url.encodedPath)
-        assertEquals(buildJsonObject { put("agentId", "travel") }, request.json())
-    }
-
-    @Test
-    fun `asks for a protocol only when it is given`() = runTest {
-        mock.answerAlways(response(201, """{"sessionId":"abc"}"""))
-
-        mock.client().createSession("chat", protocol = "0.9")
-
         assertEquals(
             buildJsonObject {
-                put("agentId", "chat")
+                put("agentId", "travel")
                 put("protocol", "0.9")
             },
-            mock.server.takeRequest().json()
+            request.json()
         )
     }
 
@@ -49,7 +40,7 @@ class AgentClientTest {
     fun `reports the server error when it cannot create a session`() = runTest {
         mock.answerAlways(response(400, """{"error":"Unknown agent"}"""))
 
-        val failure = assertFailsWith<AgentApiException> { mock.client().createSession("nope") }
+        val failure = assertFailsWith<AgentApiException> { mock.client().createSession("nope", "0.9") }
 
         assertEquals(400, failure.status)
         assertEquals("Unknown agent", failure.error)
@@ -59,7 +50,7 @@ class AgentClientTest {
     fun `rejects a created session without an id`() = runTest {
         for (body in listOf("{}", """{"sessionId":7}""", "[]", "not json")) {
             mock.answerAlways(response(201, body))
-            val failure = assertFailsWith<AgentApiException> { mock.client().createSession("chat") }
+            val failure = assertFailsWith<AgentApiException> { mock.client().createSession("chat", "0.9") }
             assertEquals(201, failure.status)
             assertTrue(failure.error, failure.error.startsWith("No \"sessionId\" in "))
         }
@@ -169,7 +160,7 @@ class AgentClientTest {
     fun `keeps the path of the base url`() = runTest {
         mock.answerAlways(response(201, """{"sessionId":"abc"}"""))
 
-        mock.client(prefix = "/api").createSession("chat")
+        mock.client(prefix = "/api").createSession("chat", "0.9")
 
         assertEquals("/api/v1/sessions", mock.server.takeRequest().url.encodedPath)
     }

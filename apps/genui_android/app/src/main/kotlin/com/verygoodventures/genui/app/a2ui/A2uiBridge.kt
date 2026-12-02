@@ -11,7 +11,6 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 import java.util.TimeZone
-import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
@@ -42,13 +41,12 @@ private const val PROTOCOL_VERSION = "v0.9"
 class A2uiBridge(
     catalogs: List<A2uiCatalog>,
     private val onAction: (JsonObject) -> Unit,
-    private val onError: (A2uiClientErrorMessage) -> Unit,
-    dispatcher: CoroutineDispatcher = Dispatchers.Default
+    private val onError: (A2uiClientErrorMessage) -> Unit
 ) {
     private val processor = A2uiMessageProcessor(catalogs = catalogs)
     private val parser = A2uiMessageParser()
     private val guard = CycleGuard()
-    private val scope = CoroutineScope(SupervisorJob() + dispatcher)
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
 
     @Volatile
     private var closed = false

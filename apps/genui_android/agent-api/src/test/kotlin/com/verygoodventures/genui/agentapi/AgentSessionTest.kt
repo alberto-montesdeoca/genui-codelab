@@ -46,7 +46,7 @@ class AgentSessionTest {
     @Before
     fun setUp() {
         mock.answer(::fakeServer)
-        session = AgentSession(mock.client(), CHAT_AGENT_ID)
+        session = AgentSession(mock.client(), CHAT_AGENT_ID, "0.9")
     }
 
     @Test
@@ -69,6 +69,7 @@ class AgentSessionTest {
         assertEquals(
             buildJsonObject {
                 put("agentId", "chat")
+                put("protocol", "0.9")
             }.toString(),
             mock.server.takeRequest().body?.utf8().orEmpty()
         )
@@ -91,7 +92,7 @@ class AgentSessionTest {
                 else -> response(200, ndjson(AgentEvent.Done))
             }
         }
-        val v09 = AgentSession(mock.client(), TRAVEL_AGENT_ID, protocol = "0.9")
+        val v09 = AgentSession(mock.client(), TRAVEL_AGENT_ID, "0.9")
 
         v09.send("hi").toList()
 

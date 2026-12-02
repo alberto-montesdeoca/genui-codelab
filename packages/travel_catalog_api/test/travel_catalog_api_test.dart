@@ -216,13 +216,6 @@ void main() {
       );
     });
 
-    test('rejects v0.9.1, which shares the v0.9 schemas', () {
-      expect(
-        () => travelCatalogApi(protocol: A2uiProtocolVersion.v0_9_1),
-        throwsArgumentError,
-      );
-    });
-
     test('v1.0 is the default and keeps its @path wording', () {
       expect(v1.protocolVersion, equals(A2uiProtocolVersion.v1_0));
       expect(jsonEncode(v1.toJson()), contains('@path'));

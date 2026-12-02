@@ -32,13 +32,11 @@ class AgentClient {
   final Uri baseUrl;
   final http.Client _http;
 
-  /// [protocol] is the A2UI version the session speaks, `"0.9"` or `"1.0"`.
-  /// Without it the server uses `"1.0"`.
-  Future<String> createSession(String agentId, {String? protocol}) async {
+  Future<String> createSession(String agentId) async {
     final response = await _http.post(
       _uri('/v1/sessions'),
       headers: _jsonHeaders,
-      body: jsonEncode({'agentId': agentId, 'protocol': ?protocol}),
+      body: jsonEncode({'agentId': agentId}),
     );
     if (response.statusCode != 201) {
       throw AgentApiException(response.statusCode, _errorOf(response.body));

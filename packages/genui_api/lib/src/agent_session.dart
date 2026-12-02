@@ -4,14 +4,10 @@ import 'package:genui_api/src/agent_event.dart';
 /// A conversation with one agent. It starts with the first message, and
 /// starts again if the server forgot it.
 class AgentSession {
-  new({required this.client, required this.agentId, this.protocol});
+  new({required this.client, required this.agentId});
 
   final AgentClient client;
   final String agentId;
-
-  /// The A2UI version asked for on every new server session; see
-  /// [AgentClient.createSession].
-  final String? protocol;
 
   String? _id;
 
@@ -45,8 +41,7 @@ class AgentSession {
     }
   }
 
-  Future<String> _ensure() async =>
-      _id ??= await client.createSession(agentId, protocol: protocol);
+  Future<String> _ensure() async => _id ??= await client.createSession(agentId);
 
   Stream<AgentEvent> _withSession(
     Stream<AgentEvent> Function(String id) call,

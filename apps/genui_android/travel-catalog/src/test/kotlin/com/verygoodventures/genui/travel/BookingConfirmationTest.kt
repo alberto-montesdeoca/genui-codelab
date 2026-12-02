@@ -32,11 +32,12 @@ class BookingConfirmationTest : TravelTestBase() {
 
         feed("""{"version":"v0.9","updateDataModel":{"surfaceId":"trip","path":"/ref","value":"TRV-2"}}""")
         awaitText("Reference: TRV-2")
-        assertEquals(1, tracker.seen.size)
+        // Another reference is another confirmation.
+        assertEquals(2, tracker.seen.size)
 
         show(card, data = """{"ref":"TRV-3"}""", surfaceId = "other")
         awaitText("Reference: TRV-3")
-        assertEquals(2, tracker.seen.size)
+        assertEquals(3, tracker.seen.size)
     }
 
     @Test
