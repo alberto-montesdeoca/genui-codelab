@@ -4,7 +4,7 @@ androidGradlePlugin = "9.5.3"
 # Kotlin 2.4.21 builds with Hilt 2.60.1 and KSP 2.3.14 (spiked in :app).
 kotlin = "2.4.21"
 ksp = "2.3.14"
-composeBom = "2026.11.01"
+composeBom = "2026.12.00"
 a2ui = "1.0.0-alpha02"
 navigation3 = "1.2.2"
 lifecycle = "2.11.1"
